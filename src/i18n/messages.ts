@@ -27,7 +27,30 @@ export interface Messages {
   clearSearch: string;
   // Navigation & HUD
   dayTripOnly: string;
+  openNowBtn: string;
   filterBtn: string;
+  // Live JST Open Status & yuru-to.net utilities
+  statusOpen: (closesAt?: string) => string;
+  statusClosingSoon: (mins: number) => string;
+  statusClosed: string;
+  jstLabel: (time: string) => string;
+  michiOverlayHeading: string;
+  michiToggleLabel: string;
+  michiZoomHint: string;
+  michiOnsenBadge: string;
+  michiFootbathBadge: string;
+  michiBothBadge: string;
+  michiBasicBadge: string;
+  routeTransit: string;
+  routeDrive: string;
+  routeWalk: string;
+  streetViewBtn: string;
+  copyLinkBtn: string;
+  toastLinkCopied: string;
+  nearbyTitle: string;
+  viewDetailsBtn: string;
+  quickCheckInBtn: string;
+  quickRouteBtn: string;
   passportBtn: string;
   savedBtn: string;
   addSpotBtn: string;
@@ -440,7 +463,29 @@ export const MESSAGES: Record<Locale, Messages> = {
     searchShort: '搜尋',
     clearSearch: '清除搜尋',
     dayTripOnly: '可日歸',
+    openNowBtn: '營業中',
     filterBtn: '篩選',
+    statusOpen: (c) => (c ? `營業中 · 至 ${c}` : '營業中'),
+    statusClosingSoon: (m) => `即將打烊 · 剩 ${m} 分`,
+    statusClosed: '目前休息中',
+    jstLabel: (tm) => `日本時間 ${tm}`,
+    michiOverlayHeading: '旅途疊加圖層',
+    michiToggleLabel: '道の駅（附溫泉／足湯標示）',
+    michiZoomHint: '放大地圖即顯示周邊道の駅',
+    michiOnsenBadge: '附設日歸溫泉',
+    michiFootbathBadge: '附設足湯',
+    michiBothBadge: '溫泉＋足湯',
+    michiBasicBadge: '公路休息站',
+    routeTransit: '電車・巴士',
+    routeDrive: '開車',
+    routeWalk: '步行',
+    streetViewBtn: '街景實景',
+    copyLinkBtn: '分享連結',
+    toastLinkCopied: '已複製溫泉分享連結',
+    nearbyTitle: '周邊 5 km 內可順泡溫泉',
+    viewDetailsBtn: '查看詳情',
+    quickCheckInBtn: '打卡',
+    quickRouteBtn: '路線',
     passportBtn: '湯巡手帖',
     savedBtn: '想去',
     addSpotBtn: '新增溫泉',
@@ -714,7 +759,29 @@ export const MESSAGES: Record<Locale, Messages> = {
     searchShort: '検索',
     clearSearch: '検索をクリア',
     dayTripOnly: '日帰り可',
+    openNowBtn: '営業中',
     filterBtn: '絞込',
+    statusOpen: (c) => (c ? `営業中・${c}まで` : '営業中'),
+    statusClosingSoon: (m) => `まもなく終了・あと${m}分`,
+    statusClosed: '営業時間外',
+    jstLabel: (tm) => `日本時間 ${tm}`,
+    michiOverlayHeading: '旅の補助レイヤー',
+    michiToggleLabel: '道の駅（温泉・足湯マーク付）',
+    michiZoomHint: '拡大すると周辺の道の駅を表示',
+    michiOnsenBadge: '日帰り温泉あり',
+    michiFootbathBadge: '足湯あり',
+    michiBothBadge: '温泉＋足湯',
+    michiBasicBadge: '道の駅',
+    routeTransit: '電車・バス',
+    routeDrive: '車ルート',
+    routeWalk: '徒歩',
+    streetViewBtn: 'ストリートビュー',
+    copyLinkBtn: 'URLを共有',
+    toastLinkCopied: '温泉の共有URLをコピーしました',
+    nearbyTitle: '周辺 5km 以内の日帰り温泉',
+    viewDetailsBtn: '詳細を見る',
+    quickCheckInBtn: '記録',
+    quickRouteBtn: '経路',
     passportBtn: '湯巡り手帖',
     savedBtn: 'イキタイ',
     addSpotBtn: '温泉を追加',
@@ -988,7 +1055,29 @@ export const MESSAGES: Record<Locale, Messages> = {
     searchShort: 'Search',
     clearSearch: 'Clear search',
     dayTripOnly: 'Day-Use Only',
+    openNowBtn: 'Open Now',
     filterBtn: 'Filters',
+    statusOpen: (c) => (c ? `Open · until ${c}` : 'Open now'),
+    statusClosingSoon: (m) => `Closing in ${m}m`,
+    statusClosed: 'Closed now',
+    jstLabel: (tm) => `JST ${tm}`,
+    michiOverlayHeading: 'Travel Overlays',
+    michiToggleLabel: 'Michi-no-Eki (Roadside Stations)',
+    michiZoomHint: 'Zoom in to see Michi-no-Eki',
+    michiOnsenBadge: 'Onsen Onsite',
+    michiFootbathBadge: 'Footbath Onsite',
+    michiBothBadge: 'Onsen + Footbath',
+    michiBasicBadge: 'Roadside Station',
+    routeTransit: 'Transit',
+    routeDrive: 'Drive',
+    routeWalk: 'Walk',
+    streetViewBtn: 'Street View',
+    copyLinkBtn: 'Share Link',
+    toastLinkCopied: 'Onsen link copied to clipboard',
+    nearbyTitle: 'Nearby Day-Use Baths (within 5 km)',
+    viewDetailsBtn: 'Details',
+    quickCheckInBtn: 'Stamp',
+    quickRouteBtn: 'Route',
     passportBtn: 'Passport',
     savedBtn: 'Saved',
     addSpotBtn: 'Add Onsen',
@@ -1262,7 +1351,29 @@ export const MESSAGES: Record<Locale, Messages> = {
     searchShort: '검색',
     clearSearch: '검색 지우기',
     dayTripOnly: '당일입욕',
+    openNowBtn: '영업 중',
     filterBtn: '필터',
+    statusOpen: (c) => (c ? `영업 중 · ${c}까지` : '영업 중'),
+    statusClosingSoon: (m) => `곧 마감 · ${m}분 남음`,
+    statusClosed: '영업 종료',
+    jstLabel: (tm) => `일본시간 ${tm}`,
+    michiOverlayHeading: '여행 보조 레이어',
+    michiToggleLabel: '미치노에키 (온천·족욕탕 표시)',
+    michiZoomHint: '지도를 확대하면 미치노에키 표시',
+    michiOnsenBadge: '온천 병설',
+    michiFootbathBadge: '족욕탕 병설',
+    michiBothBadge: '온천+족욕탕',
+    michiBasicBadge: '도로 휴게소',
+    routeTransit: '대중교통',
+    routeDrive: '자동차',
+    routeWalk: '도보',
+    streetViewBtn: '스트리트뷰',
+    copyLinkBtn: '링크 공유',
+    toastLinkCopied: '온천 링크가 복사되었습니다',
+    nearbyTitle: '주변 5km 이내 당일치기 온천',
+    viewDetailsBtn: '상세보기',
+    quickCheckInBtn: '체크인',
+    quickRouteBtn: '길찾기',
     passportBtn: '온천수첩',
     savedBtn: '찜한곳',
     addSpotBtn: '온천 추가',

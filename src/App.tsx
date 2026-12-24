@@ -4,11 +4,14 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  Clock,
   List,
   Map as MapIcon,
+  Navigation,
   Plus,
   Search,
   SlidersHorizontal,
+  Stamp,
   User,
   X,
 } from 'lucide-react';
@@ -24,6 +27,7 @@ import type {
 import { CURATED_ONSEN } from './data/curatedOnsen';
 import {
   CATEGORY_LIST,
+  CATEGORY_MAP,
   FAMOUS_ONSEN_HUBS,
   JAPAN_REGIONS_QUICK,
   PREFECTURES,
@@ -31,6 +35,7 @@ import {
   haversineKm,
 } from './data/japanMeta';
 import { loadJapanOnsenDataset } from './services/onsenLoader';
+import { evaluateOpenStatus, getJapanNow } from './utils/openHours';
 import {
   initFirebaseIfConfigured,
   signInWithGoogleFirebase,
@@ -70,6 +75,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DEFAULT_FILTERS: MapFilters = {
   query: '',
   dayTripOnly: true,
+  openNowOnly: false,
   categories: [],
   maxFee: null,
   springQuality: 'all',
@@ -83,12 +89,14 @@ const DEFAULT_FILTERS: MapFilters = {
 };
 
 export function App() {
-  const { t, locale, setLocale, prefName, spotTitle } = useI18n();
+  const { t, locale, setLocale, prefName, spotTitle, formatSpotFee } = useI18n();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('map');
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_FILTERS);
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
+  // yuru-to.net inspired quick preview card when tapping map pins while drawer is collapsed/closed
+  const [quickPreviewId, setQuickPreviewId] = useState<string | null>(null);
 
   const [drawerCollapsed, setDrawerCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -126,6 +134,7 @@ export function App() {
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deepLinkHandled, setDeepLinkHandled] = useState(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -152,6 +161,7 @@ export function App() {
       if (e.key === '[') setDrawerCollapsed((v) => !v);
       if (e.key === 'Escape') {
         setFilterPopoverOpen(false);
+        setQuickPreviewId(null);
         setCheckInTarget(null);
         setAccountModalOpen(false);
         setEditorState((prev) => (prev.open ? { ...prev, open: false } : prev));
@@ -222,6 +232,23 @@ export function App() {
     return Array.from(byId.values());
   }, [baseSpots, communitySpots]);
 
+  // Support shareable ?spot=<id> deep-link on load
+  useEffect(() => {
+    if (deepLinkHandled || !datasetLoaded) return;
+    const params = new URLSearchParams(window.location.search);
+    const spotParam = params.get('spot');
+    if (spotParam) {
+      const target = allSpots.find((s) => s.id === spotParam);
+      if (target) {
+        setSelectedSpotId(target.id);
+        setDrawerCollapsed(false);
+        setMobileDrawerOpen(true);
+        setFlyToTarget({ lat: target.lat, lng: target.lng, zoom: 14, ts: Date.now() });
+      }
+    }
+    setDeepLinkHandled(true);
+  }, [deepLinkHandled, datasetLoaded, allSpots]);
+
   const visitedSpotIds = useMemo(() => new Set(checkIns.map((c) => c.spotId)), [checkIns]);
   const bookmarkedSpotIds = useMemo(() => new Set(bookmarks), [bookmarks]);
 
@@ -233,9 +260,15 @@ export function App() {
 
   const filteredSpots = useMemo(() => {
     const q = filters.query.trim().toLowerCase();
+    const jstNow = filters.openNowOnly ? getJapanNow() : null;
+
     return allSpots.filter((spot) => {
       if (activeTab === 'saved') return bookmarkedSpotIds.has(spot.id);
       if (filters.dayTripOnly && !spot.dayTripAvailable) return false;
+      if (filters.openNowOnly && jstNow) {
+        const st = evaluateOpenStatus(spot.dayTripHours, spot.closedDays, jstNow).state;
+        if (st !== 'open' && st !== 'closing_soon') return false;
+      }
       if (filters.categories.length > 0 && !filters.categories.includes(spot.category)) {
         return false;
       }
@@ -327,6 +360,27 @@ export function App() {
     [allSpots, selectedSpotId]
   );
 
+  const quickPreviewSpot = useMemo(
+    () => allSpots.find((s) => s.id === quickPreviewId) ?? null,
+    [allSpots, quickPreviewId]
+  );
+
+  // Nearby day-use baths within 5 km of the currently selected spot (for bath-hopping!)
+  const nearbySpots = useMemo(() => {
+    if (!selectedSpot) return [];
+    const results: { spot: OnsenSpot; distKm: number }[] = [];
+    for (const s of allSpots) {
+      if (s.id === selectedSpot.id || !s.dayTripAvailable) continue;
+      if (Math.abs(s.lat - selectedSpot.lat) > 0.06 || Math.abs(s.lng - selectedSpot.lng) > 0.07) {
+        continue;
+      }
+      const d = haversineKm(selectedSpot.lat, selectedSpot.lng, s.lat, s.lng);
+      if (d <= 5) results.push({ spot: s, distKm: d });
+    }
+    results.sort((a, b) => a.distKm - b.distKm);
+    return results.slice(0, 5);
+  }, [selectedSpot, allSpots]);
+
   const selectedSpotCheckIns = useMemo(
     () => checkIns.filter((c) => c.spotId === selectedSpotId),
     [checkIns, selectedSpotId]
@@ -342,13 +396,32 @@ export function App() {
     (filters.springQuality !== 'all' ? 1 : 0) +
     (filters.prefecture !== '' ? 1 : 0);
 
-  const handleSelectSpot = useCallback((spot: OnsenSpot) => {
+  // Full open (from list, passport, nearby list, or quick preview "Details")
+  const handleSelectSpotFull = useCallback((spot: OnsenSpot) => {
     setSelectedSpotId(spot.id);
+    setQuickPreviewId(null);
     setDrawerCollapsed(false);
     setMobileDrawerOpen(true);
     setFilterPopoverOpen(false);
     setFlyToTarget({ lat: spot.lat, lng: spot.lng, zoom: 14, ts: Date.now() });
   }, []);
+
+  // Smart map pin click: if drawer is hidden/collapsed, show compact Quick Preview Card so map stays 90% visible!
+  const handleSelectSpotFromMap = useCallback(
+    (spot: OnsenSpot) => {
+      setFilterPopoverOpen(false);
+      const isMobile = window.innerWidth <= 840;
+      const drawerHidden = isMobile ? !mobileDrawerOpen : drawerCollapsed;
+      if (drawerHidden) {
+        setQuickPreviewId(spot.id);
+        setSelectedSpotId(spot.id);
+        setFlyToTarget({ lat: spot.lat, lng: spot.lng, zoom: Math.max(viewport?.zoom ?? 12, 13), ts: Date.now() });
+      } else {
+        handleSelectSpotFull(spot);
+      }
+    },
+    [drawerCollapsed, mobileDrawerOpen, viewport?.zoom, handleSelectSpotFull]
+  );
 
   const toggleCategory = (cat: OnsenCategory) => {
     setFilters((prev) => {
@@ -359,6 +432,21 @@ export function App() {
       };
     });
   };
+
+  const handleCopyShareLink = useCallback(
+    async (spot: OnsenSpot) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('spot', spot.id);
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        showToast(t.toastLinkCopied);
+      } catch {
+        window.history.replaceState({}, '', url.toString());
+        showToast(t.toastLinkCopied);
+      }
+    },
+    [showToast, t.toastLinkCopied]
+  );
 
   const handleToggleBookmark = useCallback(
     async (spotId: string) => {
@@ -401,6 +489,7 @@ export function App() {
         return idx >= 0 ? prev.map((s) => (s.id === spot.id ? spot : s)) : [spot, ...prev];
       });
       setSelectedSpotId(spot.id);
+      setQuickPreviewId(null);
       setDrawerCollapsed(false);
       setMobileDrawerOpen(true);
       setPickedCoords(null);
@@ -415,6 +504,7 @@ export function App() {
   const handleStartAddSpot = () => {
     setActiveTab('map');
     setPickingLocation(true);
+    setQuickPreviewId(null);
     setDrawerCollapsed(true);
     setMobileDrawerOpen(false);
     setFilterPopoverOpen(false);
@@ -432,6 +522,10 @@ export function App() {
     }
   };
 
+  const qpOpenInfo = quickPreviewSpot
+    ? evaluateOpenStatus(quickPreviewSpot.dayTripHours, quickPreviewSpot.closedDays)
+    : null;
+
   return (
     <div className="app-root">
       {/* 1. Full-Bleed Map Canvas */}
@@ -440,7 +534,7 @@ export function App() {
         selectedSpotId={selectedSpotId}
         visitedSpotIds={visitedSpotIds}
         bookmarkedSpotIds={bookmarkedSpotIds}
-        onSelectSpot={handleSelectSpot}
+        onSelectSpotFromMap={handleSelectSpotFromMap}
         onViewportChange={setViewport}
         pickingLocation={pickingLocation}
         pickedCoords={pickedCoords}
@@ -476,7 +570,10 @@ export function App() {
           <button
             type="button"
             className="drawer-edge-toggle"
-            onClick={() => setDrawerCollapsed((v) => !v)}
+            onClick={() => {
+              setDrawerCollapsed((v) => !v);
+              setQuickPreviewId(null);
+            }}
             title={drawerCollapsed ? t.expandSidebar : t.collapseSidebar}
             aria-label={drawerCollapsed ? t.expandSidebar : t.collapseSidebar}
           >
@@ -484,7 +581,18 @@ export function App() {
           </button>
 
           <div className="mobile-drawer-grip">
-            <span style={{ width: 42 }} />
+            <select
+              className="drawer-mobile-lang"
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as Locale)}
+              aria-label={t.languageLabel}
+            >
+              {LOCALE_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.short}
+                </option>
+              ))}
+            </select>
             <span className="mobile-grip-bar" />
             <button
               type="button"
@@ -497,9 +605,10 @@ export function App() {
             </button>
           </div>
 
-          {selectedSpot ? (
+          {selectedSpot && !quickPreviewId ? (
             <OnsenDetail
               spot={selectedSpot}
+              nearbySpots={nearbySpots}
               isBookmarked={bookmarkedSpotIds.has(selectedSpot.id)}
               spotCheckIns={selectedSpotCheckIns}
               userCoords={userCoords}
@@ -508,9 +617,11 @@ export function App() {
                 setDrawerCollapsed(true);
                 setMobileDrawerOpen(false);
               }}
+              onSelectSpot={handleSelectSpotFull}
               onToggleBookmark={handleToggleBookmark}
               onOpenCheckIn={(spot) => setCheckInTarget(spot)}
               onOpenEditSpot={(spot) => setEditorState({ open: true, mode: 'edit', spot })}
+              onCopyShareLink={handleCopyShareLink}
             />
           ) : (
             <>
@@ -588,7 +699,7 @@ export function App() {
                 visitedSpotIds={visitedSpotIds}
                 bookmarkedSpotIds={bookmarkedSpotIds}
                 userCoords={userCoords}
-                onSelectSpot={handleSelectSpot}
+                onSelectSpot={handleSelectSpotFull}
                 emptyTitle={activeTab === 'saved' ? t.emptySavedTitle : undefined}
                 emptySub={activeTab === 'saved' ? t.emptySavedSub : undefined}
                 onResetFilters={
@@ -609,6 +720,7 @@ export function App() {
               className="hud-pill mobile-search-chip"
               onClick={() => {
                 setSelectedSpotId(null);
+                setQuickPreviewId(null);
                 setMobileDrawerOpen(true);
               }}
             >
@@ -620,7 +732,10 @@ export function App() {
               <button
                 type="button"
                 className="collapsed-search-trigger"
-                onClick={() => setDrawerCollapsed(false)}
+                onClick={() => {
+                  setDrawerCollapsed(false);
+                  setQuickPreviewId(null);
+                }}
               >
                 <Search size={14} />
                 <span>{t.appName}</span>
@@ -638,6 +753,18 @@ export function App() {
               }
             >
               <span>{t.dayTripOnly}</span>
+            </button>
+
+            {/* yuru-to.net inspired live JST Open Now toggle */}
+            <button
+              type="button"
+              className={`hud-pill ${filters.openNowOnly ? 'active' : ''}`}
+              onClick={() =>
+                setFilters((prev) => ({ ...prev, openNowOnly: !prev.openNowOnly }))
+              }
+            >
+              <Clock size={12.5} />
+              <span>{t.openNowBtn}</span>
             </button>
 
             <button
@@ -683,7 +810,6 @@ export function App() {
             )}
           </div>
 
-          {/* Filter Popover anchored cleanly OUTSIDE horizontal scroll strip so it NEVER clips */}
           {filterPopoverOpen && (
             <div className="filter-popover">
               <div>
@@ -710,6 +836,13 @@ export function App() {
               <div>
                 <p className="pop-section-label">{t.featuresLabel}</p>
                 <div className="pop-chip-wrap">
+                  <button
+                    type="button"
+                    className={`clean-chip ${filters.openNowOnly ? 'active' : ''}`}
+                    onClick={() => setFilters({ ...filters, openNowOnly: !filters.openNowOnly })}
+                  >
+                    {t.openNowBtn}
+                  </button>
                   <button
                     type="button"
                     className={`clean-chip ${filters.gensenOnly ? 'active' : ''}`}
@@ -841,7 +974,7 @@ export function App() {
             </div>
           )}
 
-          {/* Top-Right Desktop Actions + Language Switcher */}
+          {/* Top-Right Desktop Actions + Language Selector */}
           <div className="hud-right-cluster">
             <select
               className="lang-select-pill"
@@ -862,6 +995,7 @@ export function App() {
               onClick={() => {
                 setActiveTab('passport');
                 setFilterPopoverOpen(false);
+                setQuickPreviewId(null);
               }}
             >
               <BookOpen size={14} />
@@ -876,6 +1010,7 @@ export function App() {
                 const nextTab = activeTab === 'saved' ? 'map' : 'saved';
                 setActiveTab(nextTab);
                 setSelectedSpotId(null);
+                setQuickPreviewId(null);
                 setDrawerCollapsed(false);
               }}
             >
@@ -911,8 +1046,115 @@ export function App() {
         </div>
       )}
 
-      {/* Mobile Floating List Trigger when Bottom Sheet is Closed */}
-      {activeTab !== 'passport' && !mobileDrawerOpen && !pickingLocation && (
+      {/* yuru-to.net inspired Quick Map Preview Card (when browsing full-screen map!) */}
+      {activeTab !== 'passport' && quickPreviewSpot && !pickingLocation && (
+        <div className="quick-preview-card" role="region" aria-label={spotTitle(quickPreviewSpot)}>
+          <div className="qp-top">
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                <span
+                  className="onsen-cat-dot"
+                  style={{ background: CATEGORY_MAP[quickPreviewSpot.category].color }}
+                />
+                <span style={{ fontSize: 11.5, color: 'var(--ink-2)', fontWeight: 600 }}>
+                  {t.categories[quickPreviewSpot.category].short}
+                </span>
+                <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
+                  · {prefName(quickPreviewSpot.prefecture)}
+                </span>
+                {quickPreviewSpot.springQuality !== 'unknown' && (
+                  <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
+                    · {t.springs[quickPreviewSpot.springQuality].name}
+                  </span>
+                )}
+              </div>
+              <h3 className="qp-title">{spotTitle(quickPreviewSpot)}</h3>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+              <span className="onsen-row-fee">
+                {quickPreviewSpot.dayTripAvailable
+                  ? formatSpotFee(quickPreviewSpot.adultFee, quickPreviewSpot.feeNote)
+                  : t.stayOnly}
+              </span>
+              <button
+                type="button"
+                className="icon-ghost-btn"
+                onClick={() => {
+                  setQuickPreviewId(null);
+                  setSelectedSpotId(null);
+                }}
+                aria-label={t.closeLabel}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div className="qp-meta">
+            {qpOpenInfo && qpOpenInfo.state !== 'unknown' && (
+              <span
+                className={
+                  qpOpenInfo.state === 'open'
+                    ? 'open-status-open'
+                    : qpOpenInfo.state === 'closing_soon'
+                      ? 'open-status-soon'
+                      : 'open-status-closed'
+                }
+              >
+                {qpOpenInfo.state === 'open'
+                  ? t.statusOpen(qpOpenInfo.closesAt)
+                  : qpOpenInfo.state === 'closing_soon'
+                    ? t.statusClosingSoon(qpOpenInfo.minsLeft ?? 30)
+                    : t.statusClosed}
+              </span>
+            )}
+            {quickPreviewSpot.dayTripHours && (
+              <span className="tabular-nums" style={{ color: 'var(--ink-3)' }}>
+                {quickPreviewSpot.dayTripHours}
+              </span>
+            )}
+            {quickPreviewSpot.gensenKakenagashi && <span>· {t.gensenLabel}</span>}
+            {quickPreviewSpot.soapProvided === false && (
+              <span style={{ color: 'var(--accent)' }}>· {t.chkSoap}: {t.valBringOwn}</span>
+            )}
+          </div>
+
+          <div className="qp-actions">
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ height: 36, fontSize: 13 }}
+              onClick={() => handleSelectSpotFull(quickPreviewSpot)}
+            >
+              <span>{t.viewDetailsBtn}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-vermilion"
+              style={{ height: 36, fontSize: 13 }}
+              onClick={() => setCheckInTarget(quickPreviewSpot)}
+            >
+              <Stamp size={14} />
+              <span>{t.quickCheckInBtn}</span>
+            </button>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${quickPreviewSpot.lat},${quickPreviewSpot.lng}&travelmode=transit`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-outline"
+              style={{ height: 36, fontSize: 13 }}
+              title={t.routeTransit}
+            >
+              <Navigation size={14} />
+              <span>{t.quickRouteBtn}</span>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Floating List Trigger when Bottom Sheet & Quick Preview are both closed */}
+      {activeTab !== 'passport' && !mobileDrawerOpen && !quickPreviewSpot && !pickingLocation && (
         <button
           type="button"
           className="mobile-floating-list-pill"
@@ -936,11 +1178,12 @@ export function App() {
           onJumpToSpot={(spotId) => {
             const target = allSpots.find((s) => s.id === spotId);
             setActiveTab('map');
-            if (target) handleSelectSpot(target);
+            if (target) handleSelectSpotFull(target);
           }}
           onFilterByPrefecture={(pref) => {
             setFilters({ ...DEFAULT_FILTERS, prefecture: pref });
             setSelectedSpotId(null);
+            setQuickPreviewId(null);
             setActiveTab('map');
             setDrawerCollapsed(false);
             const p = PREFECTURES.find((x) => x.nameJa === pref);
@@ -950,6 +1193,7 @@ export function App() {
           onFilterBySpring={(spring) => {
             setFilters({ ...DEFAULT_FILTERS, springQuality: spring });
             setSelectedSpotId(null);
+            setQuickPreviewId(null);
             setActiveTab('map');
             setDrawerCollapsed(false);
           }}
@@ -977,6 +1221,7 @@ export function App() {
           className={`mobile-nav-btn ${activeTab === 'passport' ? 'active' : ''}`}
           onClick={() => {
             setActiveTab('passport');
+            setQuickPreviewId(null);
             setPickingLocation(false);
           }}
         >
@@ -991,6 +1236,7 @@ export function App() {
           onClick={() => {
             setActiveTab('saved');
             setSelectedSpotId(null);
+            setQuickPreviewId(null);
             setMobileDrawerOpen(true);
             setPickingLocation(false);
           }}
@@ -1025,7 +1271,10 @@ export function App() {
           userCoords={userCoords}
           onClose={() => setCheckInTarget(null)}
           onSubmit={handleAddCheckIn}
-          onGoToPassport={() => setActiveTab('passport')}
+          onGoToPassport={() => {
+            setQuickPreviewId(null);
+            setActiveTab('passport');
+          }}
         />
       )}
 

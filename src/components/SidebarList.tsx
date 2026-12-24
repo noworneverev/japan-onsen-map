@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { OnsenSpot } from '../types/onsen';
 import { CATEGORY_MAP, haversineKm } from '../data/japanMeta';
+import { evaluateOpenStatus, getJapanNow } from '../utils/openHours';
 import { useI18n } from '../i18n/I18nContext';
 
 export type SortMode = 'recommended' | 'center' | 'fee' | 'distance';
@@ -47,6 +48,7 @@ export const SidebarList: React.FC<SidebarListProps> = ({
 
   const displayed = spots.slice(0, visibleLimit);
   const remaining = Math.max(0, spots.length - visibleLimit);
+  const jstNow = getJapanNow();
 
   return (
     <>
@@ -115,7 +117,12 @@ export const SidebarList: React.FC<SidebarListProps> = ({
                 subParts.push(distKm < 10 ? `${distKm.toFixed(1)} km` : `${Math.round(distKm)} km`);
               }
 
+              const openInfo = evaluateOpenStatus(spot.dayTripHours, spot.closedDays, jstNow);
               const noteParts: string[] = [];
+              if (openInfo.state === 'open') noteParts.push(t.statusOpen(openInfo.closesAt));
+              else if (openInfo.state === 'closing_soon') {
+                noteParts.push(t.statusClosingSoon(openInfo.minsLeft ?? 30));
+              }
               if (spot.gensenKakenagashi) noteParts.push(t.gensenLabel);
               if (spot.rotenburo) noteParts.push(t.rotenburoLabel);
               if (spot.sauna) noteParts.push(t.saunaLabel);

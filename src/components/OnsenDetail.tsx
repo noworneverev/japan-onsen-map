@@ -3,52 +3,72 @@ import {
   ArrowLeft,
   Bookmark,
   BookOpen,
+  Car,
   ExternalLink,
+  Eye,
+  Footprints,
+  Link2,
   Navigation,
   PencilLine,
   Stamp,
+  TrainFront,
   X,
 } from 'lucide-react';
 import type { CheckInRecord, OnsenSpot } from '../types/onsen';
 import { CATEGORY_MAP, haversineKm } from '../data/japanMeta';
+import { evaluateOpenStatus, getJapanNow } from '../utils/openHours';
 import { useI18n } from '../i18n/I18nContext';
 import { HankoStamp } from './HankoStamp';
 
 interface OnsenDetailProps {
   spot: OnsenSpot;
+  nearbySpots: { spot: OnsenSpot; distKm: number }[];
   isBookmarked: boolean;
   spotCheckIns: CheckInRecord[];
   userCoords: { lat: number; lng: number } | null;
   onBack: () => void;
   onCloseDrawer?: () => void;
+  onSelectSpot: (spot: OnsenSpot) => void;
   onToggleBookmark: (spotId: string) => void;
   onOpenCheckIn: (spot: OnsenSpot) => void;
   onOpenEditSpot: (spot: OnsenSpot) => void;
+  onCopyShareLink: (spot: OnsenSpot) => void;
 }
 
 export const OnsenDetail: React.FC<OnsenDetailProps> = ({
   spot,
+  nearbySpots,
   isBookmarked,
   spotCheckIns,
   userCoords,
   onBack,
   onCloseDrawer,
+  onSelectSpot,
   onToggleBookmark,
   onOpenCheckIn,
   onOpenEditSpot,
+  onCopyShareLink,
 }) => {
   const { t, locale, spotTitle, spotSubtitle, formatSpotFee, spotSummary } = useI18n();
   const cat = CATEGORY_MAP[spot.category];
   const catL = t.categories[spot.category];
   const springL = t.springs[spot.springQuality];
 
+  const jstNow = getJapanNow();
+  const openInfo = evaluateOpenStatus(spot.dayTripHours, spot.closedDays, jstNow);
+
   const distKm = userCoords
     ? haversineKm(userCoords.lat, userCoords.lng, spot.lat, spot.lng)
     : null;
 
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  const destParam = `${spot.lat},${spot.lng}`;
+  const googlePlaceUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${spot.nameJa} ${spot.prefecture}`
   )}`;
+  const transitUrl = `https://www.google.com/maps/dir/?api=1&destination=${destParam}&travelmode=transit`;
+  const driveUrl = `https://www.google.com/maps/dir/?api=1&destination=${destParam}&travelmode=driving`;
+  const walkUrl = `https://www.google.com/maps/dir/?api=1&destination=${destParam}&travelmode=walking`;
+  const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${destParam}`;
 
   const towelKey = spot.towelPolicy ?? 'unknown';
   const tattooKey = spot.tattooPolicy ?? 'unknown';
@@ -119,6 +139,7 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
           )}
         </p>
 
+        {/* Primary Action Row */}
         <div className="detail-cta-row">
           <button type="button" className="btn-vermilion" onClick={() => onOpenCheckIn(spot)}>
             <Stamp size={15} />
@@ -137,18 +158,38 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
             <span>{isBookmarked ? t.savedWantToGo : t.wantToGo}</span>
           </button>
 
-          <a
-            href={googleMapsUrl}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
             className="btn-outline"
-            title={t.openGoogleMaps}
-            aria-label={t.openGoogleMaps}
+            onClick={() => onCopyShareLink(spot)}
+            title={t.copyLinkBtn}
+            aria-label={t.copyLinkBtn}
           >
-            <Navigation size={14} />
+            <Link2 size={14} />
+          </button>
+        </div>
+
+        {/* yuru-to.net inspired Multi-Mode Access & Street View Strip */}
+        <div className="access-bar">
+          <a href={transitUrl} target="_blank" rel="noreferrer" className="text-link-btn">
+            <TrainFront size={12.5} />
+            <span>{t.routeTransit}</span>
+          </a>
+          <a href={driveUrl} target="_blank" rel="noreferrer" className="text-link-btn">
+            <Car size={12.5} />
+            <span>{t.routeDrive}</span>
+          </a>
+          <a href={walkUrl} target="_blank" rel="noreferrer" className="text-link-btn">
+            <Footprints size={12.5} />
+            <span>{t.routeWalk}</span>
+          </a>
+          <a href={streetViewUrl} target="_blank" rel="noreferrer" className="text-link-btn">
+            <Eye size={12.5} />
+            <span>{t.streetViewBtn}</span>
           </a>
         </div>
 
+        {/* 3-Column Spec Summary */}
         <div className="spec-kpi-row">
           <div className="spec-kpi-item">
             <div className="spec-kpi-k">{t.kpiAdultFee}</div>
@@ -174,6 +215,7 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
           </div>
         </div>
 
+        {/* 2-Column Practical Checklist */}
         <div className="checklist-grid">
           <div className="checklist-item">
             <span>{t.chkWaterFlow}</span>
@@ -238,7 +280,31 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
           )}
           <div className="spec-dl-row">
             <dt>{t.rowHours}</dt>
-            <dd className="tabular-nums">{spot.dayTripHours || t.rowHoursEmpty}</dd>
+            <dd className="tabular-nums">
+              {openInfo.state !== 'unknown' && (
+                <div style={{ marginBottom: 2 }}>
+                  <span
+                    className={
+                      openInfo.state === 'open'
+                        ? 'open-status-open'
+                        : openInfo.state === 'closing_soon'
+                          ? 'open-status-soon'
+                          : 'open-status-closed'
+                    }
+                  >
+                    {openInfo.state === 'open'
+                      ? t.statusOpen(openInfo.closesAt)
+                      : openInfo.state === 'closing_soon'
+                        ? t.statusClosingSoon(openInfo.minsLeft ?? 30)
+                        : t.statusClosed}
+                  </span>
+                  <span style={{ color: 'var(--ink-3)', fontSize: 11, marginLeft: 6 }}>
+                    ({t.jstLabel(jstNow.timeLabel)})
+                  </span>
+                </div>
+              )}
+              <div>{spot.dayTripHours || t.rowHoursEmpty}</div>
+            </dd>
           </div>
           {spot.closedDays && (
             <div className="spec-dl-row">
@@ -344,8 +410,9 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
           </div>
         )}
 
+        {/* External Links & Supplement */}
         <div className="detail-links-row">
-          <a href={googleMapsUrl} target="_blank" rel="noreferrer" className="text-link-btn">
+          <a href={googlePlaceUrl} target="_blank" rel="noreferrer" className="text-link-btn">
             <Navigation size={12.5} />
             <span>{t.googleMapsFull}</span>
           </a>
@@ -369,6 +436,46 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
             <span>{t.supplementPromptBtn}</span>
           </button>
         </div>
+
+        {/* Nearby Day-Use Baths for Bath-Hopping (湯めぐり) */}
+        {nearbySpots.length > 0 && (
+          <div className="nearby-section">
+            <p className="nearby-heading">{t.nearbyTitle}</p>
+            {nearbySpots.map(({ spot: nb, distKm: d }) => {
+              const nbCat = CATEGORY_MAP[nb.category];
+              return (
+                <button
+                  key={nb.id}
+                  type="button"
+                  className="nearby-row"
+                  onClick={() => onSelectSpot(nb)}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                    <span className="onsen-cat-dot" style={{ background: nbCat.color }} />
+                    <span
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 500,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {spotTitle(nb)}
+                    </span>
+                  </div>
+                  <span
+                    className="tabular-nums"
+                    style={{ fontSize: 11.5, color: 'var(--ink-3)', flexShrink: 0 }}
+                  >
+                    {nb.adultFee !== null ? `${formatSpotFee(nb.adultFee, nb.feeNote)} · ` : ''}
+                    {d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

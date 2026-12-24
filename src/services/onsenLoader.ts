@@ -1,6 +1,29 @@
-import type { OnsenCategory, OnsenSpot, SpringQuality } from '../types/onsen';
+import type { MichiNoEki, OnsenCategory, OnsenSpot, SpringQuality } from '../types/onsen';
 import { CURATED_ONSEN } from '../data/curatedOnsen';
 import { haversineKm } from '../data/japanMeta';
+
+let cachedMichiNoEki: MichiNoEki[] | null = null;
+
+export async function loadMichiNoEkiDataset(): Promise<MichiNoEki[]> {
+  if (cachedMichiNoEki) return cachedMichiNoEki;
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/japan-michinoeki.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as {
+      stations: [string, number, number, number, string][];
+    };
+    cachedMichiNoEki = data.stations.map(([name, lat, lng, bathFlag, website]) => ({
+      name,
+      lat,
+      lng,
+      bathFlag,
+      website,
+    }));
+    return cachedMichiNoEki;
+  } catch {
+    return [];
+  }
+}
 
 interface CompactDataset {
   v: number;

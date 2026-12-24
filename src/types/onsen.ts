@@ -106,6 +106,7 @@ export interface UserProfile {
 export interface MapFilters {
   query: string;
   dayTripOnly: boolean;
+  openNowOnly: boolean;
   categories: OnsenCategory[]; // Empty = all
   maxFee: number | null;       // null = unlimited, 0 = free, 500, 1000
   springQuality: SpringQuality | 'all';
@@ -116,6 +117,14 @@ export interface MapFilters {
   onlyBookmarked: boolean;
   onlyVisited: boolean;
   prefecture: string;          // '' = all
+}
+
+export interface MichiNoEki {
+  name: string;
+  lat: number;
+  lng: number;
+  bathFlag: number; // 0 = none, 1 = footbath, 2 = onsen, 3 = both
+  website: string;
 }
 
 export type BaseMapStyle = 'gsi_pale' | 'gsi_std' | 'osm_jp';
