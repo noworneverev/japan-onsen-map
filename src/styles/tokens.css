@@ -1,0 +1,115 @@
+/* ==========================================================================
+   湯帳 YUCHŌ — Restrained Japanese Editorial & Cartographic Design Tokens
+   Monochrome paper architecture + ONE vermilion stamp accent. Zero visual noise.
+   ========================================================================== */
+
+:root {
+  /* Paper & Surface Hierarchy */
+  --bg-canvas: #EDEBE5;
+  --bg-paper: #FFFFFF;
+  --bg-subtle: #F6F5F1;
+  --bg-hover: #F0EFEA;
+  --bg-passport: #FAF8F2;
+
+  /* Ink Hierarchy */
+  --ink-1: #1C1B19;        /* Primary ink */
+  --ink-2: #57544E;        /* Secondary ink */
+  --ink-3: #8C8880;        /* Muted metadata */
+  --ink-inv: #FFFFFF;
+
+  /* Architectural Hairlines */
+  --line-1: #E6E3DC;
+  --line-2: #D2CEC4;
+  --line-strong: #1C1B19;
+
+  /* Single Signature Accent: Onsen Vermilion (朱) */
+  --accent: #B83B28;
+  --accent-dark: #962E1E;
+  --accent-soft: #F9EFED;
+
+  /* Passport Indigo Cover Only */
+  --indigo-cover: #1E2F40;
+  --gold-line: #C9A96E;
+
+  /* Typography */
+  --font-serif: 'Shippori Mincho', 'Noto Serif TC', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
+  --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+
+  /* Subtle Physical Shadows */
+  --shadow-xs: 0 1px 2px rgba(20, 18, 15, 0.08);
+  --shadow-sm: 0 2px 8px rgba(20, 18, 15, 0.1), 0 1px 2px rgba(20, 18, 15, 0.06);
+  --shadow-md: 0 6px 20px rgba(20, 18, 15, 0.14), 0 2px 5px rgba(20, 18, 15, 0.06);
+  --shadow-lg: 0 16px 40px rgba(20, 18, 15, 0.2);
+
+  /* Radii — clean, disciplined */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-pill: 999px;
+
+  /* Layout */
+  --drawer-w: 376px;
+  --mobile-nav-h: 56px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 136, 128, 0.35);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 136, 128, 0.55);
+}
