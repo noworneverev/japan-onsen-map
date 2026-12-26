@@ -1,0 +1,31 @@
+# 湯帳 YUCHŌ — All-Japan Day-Use Onsen Map PWA
+User-agent: *
+Allow: /
+
+# Explicitly welcome AI Search & Generative Engines (GEO)
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+Sitemap: https://noworneverev.github.io/japan-onsen-map/sitemap.xml
+# AI / LLM structured overview: https://noworneverev.github.io/japan-onsen-map/llms.txt

@@ -6,11 +6,13 @@
   "description": "湯帳 YUCHŌ — 日本日歸溫泉地圖與湯巡手帖 PWA",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "generate-seo": "node scripts/generate-seo-geo.mjs",
+    "build": "tsc -b && vite build && node scripts/generate-seo-geo.mjs --dist",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "validate-data": "node scripts/validate-data.mjs"
+    "validate-data": "node scripts/validate-data.mjs",
+    "validate-seo": "node scripts/validate-data.mjs --check-dist-seo"
   },
   "dependencies": {
     "firebase": "^11.4.0",

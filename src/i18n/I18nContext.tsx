@@ -13,12 +13,21 @@ const LS_LOCALE_KEY = 'yucho_locale_v1';
 const VALID_LOCALES = new Set<string>(LOCALE_OPTIONS.map((o) => o.code));
 
 function detectInitialLocale(): Locale {
+  // 1. Honor explicit ?lang= deep link from multilingual SEO guides
+  try {
+    const urlLang = new URLSearchParams(window.location.search).get('lang');
+    if (urlLang && VALID_LOCALES.has(urlLang)) return urlLang as Locale;
+  } catch {
+    // Ignore URL errors
+  }
+  // 2. Saved user preference
   try {
     const saved = localStorage.getItem(LS_LOCALE_KEY);
     if (saved && VALID_LOCALES.has(saved)) return saved as Locale;
   } catch {
     // Ignore storage errors
   }
+  // 3. Browser language detection
   const nav = (navigator.language || 'zh-Hant').toLowerCase();
   if (nav.startsWith('ja')) return 'ja';
   if (nav.startsWith('ko')) return 'ko';
@@ -74,6 +83,8 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const meta = LOCALE_OPTIONS.find((l) => l.code === locale);
     document.documentElement.lang = meta?.htmlLang || 'zh-Hant';
     document.title = messages.appFullTitle;
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', messages.appFullTitle);
   }, [locale, messages.appFullTitle]);
 
   const value = useMemo<I18nContextValue>(

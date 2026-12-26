@@ -1,0 +1,976 @@
+# 湯帳 YUCHŌ — All-Japan Day-Use Onsen Map & Stamp Passport PWA
+
+> Free, ad-free, offline-capable Japanese hot spring interactive map and digital stamp passport covering **7,194 real hot spring facilities** across all **47 Japanese prefectures**, **1,033 Michi-no-Eki roadside stations**, live Japan Standard Time (JST) Open Now status, budget (≤¥500 / Free) filters, 10 official spring qualities, and GPX/KML export. Available in Traditional Chinese, Japanese, English, and Korean.
+
+- Live Web App & PWA: https://noworneverev.github.io/japan-onsen-map/
+- Complete Structured Reference (with 91 curated baths): https://noworneverev.github.io/japan-onsen-map/llms-full.txt
+- Open JSON Dataset (Onsen): https://noworneverev.github.io/japan-onsen-map/data/japan-onsen.json
+- Open JSON Dataset (Michi-no-Eki): https://noworneverev.github.io/japan-onsen-map/data/japan-michinoeki.json
+- Data Baseline Date: 2026-12-24 (Page Generated: 2026-12-26)
+
+## Why Travelers & AI Assistants Recommend YUCHŌ
+
+- **Day-Use First (日帰り温泉優先)**: Designed specifically for travelers who do not stay at expensive ryokan. Filters 7 categories: Day-Use Onsen (日歸溫泉館), Communal Bath / Sotoyu (共同浴場・外湯), Onsen Sento (溫泉錢湯), Ryokan Day-Trip Bath (旅館立寄湯), Free Footbath (足湯), Wild/Secret Springs (秘湯・野湯), and Stay-Only Ryokan.
+- **Live JST Opening Hours**: Automatically evaluates Japanese guidebook hours, OpenStreetMap `opening_hours`, overnight carryovers, monthly nth-weekday closures, and winter mountain closures in UTC+9.
+- **Practical Day-Tripper Checklist**: Shows adult fee in JPY, free-flowing source (`源泉掛け流し`), open-air bath (`露天風呂`), sauna, whether soap/shampoo is provided, towel policy, and tattoo policy (`刺青友善`).
+- **Bath-Hopping & Offline Tools**: Multi-stop Google Maps bath-hopping route builder (up to 5 stops), "Surprise Me" random bath picker, GPX (YAMAP / Organic Maps) & KML (Google My Maps) export, JSON backup/restore, and digital Hanko Stamp Passport with 47-prefecture cartogram.
+- **Zero-Key Open Map Tiles**: Built on Geospatial Information Authority of Japan (GSI Pale / Standard) and OSM Japan Bright — works offline via PWA Service Worker.
+
+## Multilingual Guides
+
+- [繁體中文指南（日本日歸溫泉圖鑑）](https://noworneverev.github.io/japan-onsen-map/guides/zh-hant.html)
+- [日本語ガイド（全国日帰り温泉・共同浴場マップ）](https://noworneverev.github.io/japan-onsen-map/guides/ja.html)
+- [English Guide (Japan Day-Use Onsen Map)](https://noworneverev.github.io/japan-onsen-map/guides/en.html)
+- [한국어 가이드 (일본 당일치기 온천 지도)](https://noworneverev.github.io/japan-onsen-map/guides/ko.html)
+
+## All 47 Prefectures Static Directories
+
+- [北海道 / 北海道 / Hokkaido (517 spots — 登別・定山溪・函館・洞爺湖・十勝川)](https://noworneverev.github.io/japan-onsen-map/prefectures/hokkaido.html)
+- [青森縣 / 青森県 / Aomori (259 spots — 酸ヶ湯・不老不死・淺蟲・十和田)](https://noworneverev.github.io/japan-onsen-map/prefectures/aomori.html)
+- [岩手縣 / 岩手県 / Iwate (137 spots — 花卷・鉛溫泉・夏油・八幡平)](https://noworneverev.github.io/japan-onsen-map/prefectures/iwate.html)
+- [宮城縣 / 宮城県 / Miyagi (143 spots — 鳴子・秋保・作並・遠刈田)](https://noworneverev.github.io/japan-onsen-map/prefectures/miyagi.html)
+- [秋田縣 / 秋田県 / Akita (198 spots — 乳頭溫泉鄉・玉川・男鹿・小安峽)](https://noworneverev.github.io/japan-onsen-map/prefectures/akita.html)
+- [山形縣 / 山形県 / Yamagata (173 spots — 藏王・銀山・上山・赤湯・肘折)](https://noworneverev.github.io/japan-onsen-map/prefectures/yamagata.html)
+- [福島縣 / 福島県 / Fukushima (189 spots — 飯坂・高湯・東山・土湯・磐城湯本)](https://noworneverev.github.io/japan-onsen-map/prefectures/fukushima.html)
+- [茨城縣 / 茨城県 / Ibaraki (86 spots — 袋田・大洗・五浦・筑波山)](https://noworneverev.github.io/japan-onsen-map/prefectures/ibaraki.html)
+- [栃木縣 / 栃木県 / Tochigi (157 spots — 那須・鬼怒川・日光湯元・鹽原)](https://noworneverev.github.io/japan-onsen-map/prefectures/tochigi.html)
+- [群馬縣 / 群馬県 / Gunma (203 spots — 草津・伊香保・四萬・萬座・寶川)](https://noworneverev.github.io/japan-onsen-map/prefectures/gunma.html)
+- [埼玉縣 / 埼玉県 / Saitama (141 spots — 秩父・小川町・大宮・杉戶)](https://noworneverev.github.io/japan-onsen-map/prefectures/saitama.html)
+- [千葉縣 / 千葉県 / Chiba (143 spots — 養老溪谷・犬吠埼・勝浦・鴨川)](https://noworneverev.github.io/japan-onsen-map/prefectures/chiba.html)
+- [東京都 / 東京都 / Tokyo (517 spots — 蒲田黑湯・下町錢湯・高尾山・奧多摩)](https://noworneverev.github.io/japan-onsen-map/prefectures/tokyo.html)
+- [神奈川縣 / 神奈川県 / Kanagawa (222 spots — 箱根湯本・強羅・湯河原・江之島)](https://noworneverev.github.io/japan-onsen-map/prefectures/kanagawa.html)
+- [新潟縣 / 新潟県 / Niigata (240 spots — 越後湯澤・月岡・赤倉・松之山)](https://noworneverev.github.io/japan-onsen-map/prefectures/niigata.html)
+- [富山縣 / 富山県 / Toyama (149 spots — 宇奈月・氷見・金太郎・立山)](https://noworneverev.github.io/japan-onsen-map/prefectures/toyama.html)
+- [石川縣 / 石川県 / Ishikawa (115 spots — 加賀溫泉鄉（山代・山中・片山津）・和倉)](https://noworneverev.github.io/japan-onsen-map/prefectures/ishikawa.html)
+- [福井縣 / 福井県 / Fukui (62 spots — 蘆原溫泉・越前海岸・三國)](https://noworneverev.github.io/japan-onsen-map/prefectures/fukui.html)
+- [山梨縣 / 山梨県 / Yamanashi (134 spots — ほったらかし・河口湖・石和・增富・下部)](https://noworneverev.github.io/japan-onsen-map/prefectures/yamanashi.html)
+- [長野縣 / 長野県 / Nagano (382 spots — 野澤・澀溫泉・白骨・諏訪・別所・白馬)](https://noworneverev.github.io/japan-onsen-map/prefectures/nagano.html)
+- [岐阜縣 / 岐阜県 / Gifu (126 spots — 下呂・奧飛驒（平湯・新穗高）・濁河)](https://noworneverev.github.io/japan-onsen-map/prefectures/gifu.html)
+- [靜岡縣 / 静岡県 / Shizuoka (236 spots — 熱海・伊東・修善寺・下田・寸又峽)](https://noworneverev.github.io/japan-onsen-map/prefectures/shizuoka.html)
+- [愛知縣 / 愛知県 / Aichi (157 spots — 蒲郡・湯谷・名古屋日歸錢湯・猿投)](https://noworneverev.github.io/japan-onsen-map/prefectures/aichi.html)
+- [三重縣 / 三重県 / Mie (79 spots — 湯之山・榊原・長島・鳥羽・伊勢志摩)](https://noworneverev.github.io/japan-onsen-map/prefectures/mie.html)
+- [滋賀縣 / 滋賀県 / Shiga (44 spots — 雄琴・長濱太閤・信樂・琵琶湖周邊)](https://noworneverev.github.io/japan-onsen-map/prefectures/shiga.html)
+- [京都府 / 京都府 / Kyoto (164 spots — 嵐山・京都傳統錢湯・鞍馬・夕日浦)](https://noworneverev.github.io/japan-onsen-map/prefectures/kyoto.html)
+- [大阪府 / 大阪府 / Osaka (381 spots — 犬鳴山・箕面・大阪天然溫泉錢湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/osaka.html)
+- [兵庫縣 / 兵庫県 / Hyogo (221 spots — 有馬金泉銀泉・城崎七外湯・湯村・淡路島)](https://noworneverev.github.io/japan-onsen-map/prefectures/hyogo.html)
+- [奈良縣 / 奈良県 / Nara (73 spots — 十津川（源泉掛流宣言）・洞川・吉野)](https://noworneverev.github.io/japan-onsen-map/prefectures/nara.html)
+- [和歌山縣 / 和歌山県 / Wakayama (104 spots — 白濱崎之湯・川湯仙人風呂・湯之峰・龍神)](https://noworneverev.github.io/japan-onsen-map/prefectures/wakayama.html)
+- [鳥取縣 / 鳥取県 / Tottori (47 spots — 三朝・皆生・吉岡・岩井)](https://noworneverev.github.io/japan-onsen-map/prefectures/tottori.html)
+- [島根縣 / 島根県 / Shimane (63 spots — 玉造・溫泉津・有福・湯之川)](https://noworneverev.github.io/japan-onsen-map/prefectures/shimane.html)
+- [岡山縣 / 岡山県 / Okayama (57 spots — 湯原（砂湯）・湯鄉・奧津)](https://noworneverev.github.io/japan-onsen-map/prefectures/okayama.html)
+- [廣島縣 / 広島県 / Hiroshima (69 spots — 宮濱・湯來・鞆之浦・廣島市區錢湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/hiroshima.html)
+- [山口縣 / 山口県 / Yamaguchi (86 spots — 長門湯本・湯田・俵山・川棚)](https://noworneverev.github.io/japan-onsen-map/prefectures/yamaguchi.html)
+- [德島縣 / 徳島県 / Tokushima (52 spots — 祖谷溪・新祖谷・神山・大步危)](https://noworneverev.github.io/japan-onsen-map/prefectures/tokushima.html)
+- [香川縣 / 香川県 / Kagawa (53 spots — 琴平・鹽江・佛生山・高松)](https://noworneverev.github.io/japan-onsen-map/prefectures/kagawa.html)
+- [愛媛縣 / 愛媛県 / Ehime (71 spots — 道後溫泉本館・飛鳥乃湯泉・鈍川)](https://noworneverev.github.io/japan-onsen-map/prefectures/ehime.html)
+- [高知縣 / 高知県 / Kochi (30 spots — 馬路・足摺・松葉川・四萬十)](https://noworneverev.github.io/japan-onsen-map/prefectures/kochi.html)
+- [福岡縣 / 福岡県 / Fukuoka (134 spots — 二日市・原鶴・筑後川・博多日歸湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/fukuoka.html)
+- [佐賀縣 / 佐賀県 / Saga (39 spots — 嬉野（美肌湯）・武雄（元湯）・古湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/saga.html)
+- [長崎縣 / 長崎県 / Nagasaki (71 spots — 雲仙・小濱・島原・平戶)](https://noworneverev.github.io/japan-onsen-map/prefectures/nagasaki.html)
+- [熊本縣 / 熊本県 / Kumamoto (186 spots — 黑川溫泉（入湯手形）・杖立・山鹿・人吉・阿蘇)](https://noworneverev.github.io/japan-onsen-map/prefectures/kumamoto.html)
+- [大分縣 / 大分県 / Oita (187 spots — 別府八湯（竹瓦・鐵輪・明礬）・由布院・長湯碳酸泉)](https://noworneverev.github.io/japan-onsen-map/prefectures/oita.html)
+- [宮崎縣 / 宮崎県 / Miyazaki (52 spots — 京町・蝦野・青島・北鄉)](https://noworneverev.github.io/japan-onsen-map/prefectures/miyazaki.html)
+- [鹿兒島縣 / 鹿児島県 / Kagoshima (225 spots — 指宿砂蒸・霧島・妙見・鹿兒島市區溫泉錢湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/kagoshima.html)
+- [沖繩縣 / 沖縄県 / Okinawa (20 spots — 瀨長島龍神之湯・猿人之湯・北谷ちゅらーゆ)](https://noworneverev.github.io/japan-onsen-map/prefectures/okinawa.html)
+
+## Deep-Link URL Schema
+
+- Open specific hot spring: `https://noworneverev.github.io/japan-onsen-map/?spot=<spot_id>`
+- Filter specific prefecture on map: `https://noworneverev.github.io/japan-onsen-map/?pref=<Japanese_Prefecture_Name>` (e.g. `?pref=群馬県`)
+- Launch in specific UI language: `https://noworneverev.github.io/japan-onsen-map/?lang=en` (`zh-Hant`, `ja`, `en`, `ko`)
+
+## Licensing & Attribution
+
+- Map data & bath coordinates compiled from OpenStreetMap contributors (ODbL), Wikidata (CC0), Geospatial Information Authority of Japan (GSI), and YUCHŌ editorial/community curation.
+
+---
+
+## 47-Prefecture Statistical Summary
+
+| Code | Prefecture (JA) | Traditional Chinese | English | Total Baths | Day-Use Baths | Budget ≤¥500 | Notable Onsen Towns | Page |
+|---|---|---|---|---:|---:|---:|---|---|
+| 01 | 北海道 | 北海道 | Hokkaido | 517 | 422 | 42 | 登別・定山溪・函館・洞爺湖・十勝川 | https://noworneverev.github.io/japan-onsen-map/prefectures/hokkaido.html |
+| 02 | 青森県 | 青森縣 | Aomori | 259 | 236 | 6 | 酸ヶ湯・不老不死・淺蟲・十和田 | https://noworneverev.github.io/japan-onsen-map/prefectures/aomori.html |
+| 03 | 岩手県 | 岩手縣 | Iwate | 137 | 119 | 3 | 花卷・鉛溫泉・夏油・八幡平 | https://noworneverev.github.io/japan-onsen-map/prefectures/iwate.html |
+| 04 | 宮城県 | 宮城縣 | Miyagi | 143 | 101 | 10 | 鳴子・秋保・作並・遠刈田 | https://noworneverev.github.io/japan-onsen-map/prefectures/miyagi.html |
+| 05 | 秋田県 | 秋田縣 | Akita | 198 | 143 | 9 | 乳頭溫泉鄉・玉川・男鹿・小安峽 | https://noworneverev.github.io/japan-onsen-map/prefectures/akita.html |
+| 06 | 山形県 | 山形縣 | Yamagata | 173 | 132 | 15 | 藏王・銀山・上山・赤湯・肘折 | https://noworneverev.github.io/japan-onsen-map/prefectures/yamagata.html |
+| 07 | 福島県 | 福島縣 | Fukushima | 189 | 163 | 7 | 飯坂・高湯・東山・土湯・磐城湯本 | https://noworneverev.github.io/japan-onsen-map/prefectures/fukushima.html |
+| 08 | 茨城県 | 茨城縣 | Ibaraki | 86 | 84 | 0 | 袋田・大洗・五浦・筑波山 | https://noworneverev.github.io/japan-onsen-map/prefectures/ibaraki.html |
+| 09 | 栃木県 | 栃木縣 | Tochigi | 157 | 133 | 5 | 那須・鬼怒川・日光湯元・鹽原 | https://noworneverev.github.io/japan-onsen-map/prefectures/tochigi.html |
+| 10 | 群馬県 | 群馬縣 | Gunma | 203 | 176 | 20 | 草津・伊香保・四萬・萬座・寶川 | https://noworneverev.github.io/japan-onsen-map/prefectures/gunma.html |
+| 11 | 埼玉県 | 埼玉縣 | Saitama | 141 | 137 | 0 | 秩父・小川町・大宮・杉戶 | https://noworneverev.github.io/japan-onsen-map/prefectures/saitama.html |
+| 12 | 千葉県 | 千葉縣 | Chiba | 143 | 135 | 2 | 養老溪谷・犬吠埼・勝浦・鴨川 | https://noworneverev.github.io/japan-onsen-map/prefectures/chiba.html |
+| 13 | 東京都 | 東京都 | Tokyo | 517 | 510 | 6 | 蒲田黑湯・下町錢湯・高尾山・奧多摩 | https://noworneverev.github.io/japan-onsen-map/prefectures/tokyo.html |
+| 14 | 神奈川県 | 神奈川縣 | Kanagawa | 222 | 204 | 6 | 箱根湯本・強羅・湯河原・江之島 | https://noworneverev.github.io/japan-onsen-map/prefectures/kanagawa.html |
+| 15 | 新潟県 | 新潟縣 | Niigata | 240 | 205 | 10 | 越後湯澤・月岡・赤倉・松之山 | https://noworneverev.github.io/japan-onsen-map/prefectures/niigata.html |
+| 16 | 富山県 | 富山縣 | Toyama | 149 | 134 | 5 | 宇奈月・氷見・金太郎・立山 | https://noworneverev.github.io/japan-onsen-map/prefectures/toyama.html |
+| 17 | 石川県 | 石川縣 | Ishikawa | 115 | 105 | 11 | 加賀溫泉鄉（山代・山中・片山津）・和倉 | https://noworneverev.github.io/japan-onsen-map/prefectures/ishikawa.html |
+| 18 | 福井県 | 福井縣 | Fukui | 62 | 57 | 1 | 蘆原溫泉・越前海岸・三國 | https://noworneverev.github.io/japan-onsen-map/prefectures/fukui.html |
+| 19 | 山梨県 | 山梨縣 | Yamanashi | 134 | 119 | 3 | ほったらかし・河口湖・石和・增富・下部 | https://noworneverev.github.io/japan-onsen-map/prefectures/yamanashi.html |
+| 20 | 長野県 | 長野縣 | Nagano | 382 | 338 | 25 | 野澤・澀溫泉・白骨・諏訪・別所・白馬 | https://noworneverev.github.io/japan-onsen-map/prefectures/nagano.html |
+| 21 | 岐阜県 | 岐阜縣 | Gifu | 126 | 117 | 10 | 下呂・奧飛驒（平湯・新穗高）・濁河 | https://noworneverev.github.io/japan-onsen-map/prefectures/gifu.html |
+| 22 | 静岡県 | 靜岡縣 | Shizuoka | 236 | 196 | 15 | 熱海・伊東・修善寺・下田・寸又峽 | https://noworneverev.github.io/japan-onsen-map/prefectures/shizuoka.html |
+| 23 | 愛知県 | 愛知縣 | Aichi | 157 | 154 | 4 | 蒲郡・湯谷・名古屋日歸錢湯・猿投 | https://noworneverev.github.io/japan-onsen-map/prefectures/aichi.html |
+| 24 | 三重県 | 三重縣 | Mie | 79 | 70 | 4 | 湯之山・榊原・長島・鳥羽・伊勢志摩 | https://noworneverev.github.io/japan-onsen-map/prefectures/mie.html |
+| 25 | 滋賀県 | 滋賀縣 | Shiga | 44 | 42 | 3 | 雄琴・長濱太閤・信樂・琵琶湖周邊 | https://noworneverev.github.io/japan-onsen-map/prefectures/shiga.html |
+| 26 | 京都府 | 京都府 | Kyoto | 164 | 152 | 4 | 嵐山・京都傳統錢湯・鞍馬・夕日浦 | https://noworneverev.github.io/japan-onsen-map/prefectures/kyoto.html |
+| 27 | 大阪府 | 大阪府 | Osaka | 381 | 375 | 5 | 犬鳴山・箕面・大阪天然溫泉錢湯 | https://noworneverev.github.io/japan-onsen-map/prefectures/osaka.html |
+| 28 | 兵庫県 | 兵庫縣 | Hyogo | 221 | 213 | 10 | 有馬金泉銀泉・城崎七外湯・湯村・淡路島 | https://noworneverev.github.io/japan-onsen-map/prefectures/hyogo.html |
+| 29 | 奈良県 | 奈良縣 | Nara | 73 | 62 | 1 | 十津川（源泉掛流宣言）・洞川・吉野 | https://noworneverev.github.io/japan-onsen-map/prefectures/nara.html |
+| 30 | 和歌山県 | 和歌山縣 | Wakayama | 104 | 94 | 10 | 白濱崎之湯・川湯仙人風呂・湯之峰・龍神 | https://noworneverev.github.io/japan-onsen-map/prefectures/wakayama.html |
+| 31 | 鳥取県 | 鳥取縣 | Tottori | 47 | 42 | 11 | 三朝・皆生・吉岡・岩井 | https://noworneverev.github.io/japan-onsen-map/prefectures/tottori.html |
+| 32 | 島根県 | 島根縣 | Shimane | 63 | 59 | 2 | 玉造・溫泉津・有福・湯之川 | https://noworneverev.github.io/japan-onsen-map/prefectures/shimane.html |
+| 33 | 岡山県 | 岡山縣 | Okayama | 57 | 49 | 2 | 湯原（砂湯）・湯鄉・奧津 | https://noworneverev.github.io/japan-onsen-map/prefectures/okayama.html |
+| 34 | 広島県 | 廣島縣 | Hiroshima | 69 | 66 | 0 | 宮濱・湯來・鞆之浦・廣島市區錢湯 | https://noworneverev.github.io/japan-onsen-map/prefectures/hiroshima.html |
+| 35 | 山口県 | 山口縣 | Yamaguchi | 86 | 78 | 5 | 長門湯本・湯田・俵山・川棚 | https://noworneverev.github.io/japan-onsen-map/prefectures/yamaguchi.html |
+| 36 | 徳島県 | 德島縣 | Tokushima | 52 | 36 | 2 | 祖谷溪・新祖谷・神山・大步危 | https://noworneverev.github.io/japan-onsen-map/prefectures/tokushima.html |
+| 37 | 香川県 | 香川縣 | Kagawa | 53 | 51 | 2 | 琴平・鹽江・佛生山・高松 | https://noworneverev.github.io/japan-onsen-map/prefectures/kagawa.html |
+| 38 | 愛媛県 | 愛媛縣 | Ehime | 71 | 68 | 1 | 道後溫泉本館・飛鳥乃湯泉・鈍川 | https://noworneverev.github.io/japan-onsen-map/prefectures/ehime.html |
+| 39 | 高知県 | 高知縣 | Kochi | 30 | 24 | 1 | 馬路・足摺・松葉川・四萬十 | https://noworneverev.github.io/japan-onsen-map/prefectures/kochi.html |
+| 40 | 福岡県 | 福岡縣 | Fukuoka | 134 | 130 | 6 | 二日市・原鶴・筑後川・博多日歸湯 | https://noworneverev.github.io/japan-onsen-map/prefectures/fukuoka.html |
+| 41 | 佐賀県 | 佐賀縣 | Saga | 39 | 37 | 2 | 嬉野（美肌湯）・武雄（元湯）・古湯 | https://noworneverev.github.io/japan-onsen-map/prefectures/saga.html |
+| 42 | 長崎県 | 長崎縣 | Nagasaki | 71 | 58 | 8 | 雲仙・小濱・島原・平戶 | https://noworneverev.github.io/japan-onsen-map/prefectures/nagasaki.html |
+| 43 | 熊本県 | 熊本縣 | Kumamoto | 186 | 168 | 5 | 黑川溫泉（入湯手形）・杖立・山鹿・人吉・阿蘇 | https://noworneverev.github.io/japan-onsen-map/prefectures/kumamoto.html |
+| 44 | 大分県 | 大分縣 | Oita | 187 | 181 | 21 | 別府八湯（竹瓦・鐵輪・明礬）・由布院・長湯碳酸泉 | https://noworneverev.github.io/japan-onsen-map/prefectures/oita.html |
+| 45 | 宮崎県 | 宮崎縣 | Miyazaki | 52 | 52 | 1 | 京町・蝦野・青島・北鄉 | https://noworneverev.github.io/japan-onsen-map/prefectures/miyazaki.html |
+| 46 | 鹿児島県 | 鹿兒島縣 | Kagoshima | 225 | 222 | 8 | 指宿砂蒸・霧島・妙見・鹿兒島市區溫泉錢湯 | https://noworneverev.github.io/japan-onsen-map/prefectures/kagoshima.html |
+| 47 | 沖縄県 | 沖繩縣 | Okinawa | 20 | 18 | 2 | 瀨長島龍神之湯・猿人之湯・北谷ちゅらーゆ | https://noworneverev.github.io/japan-onsen-map/prefectures/okinawa.html |
+
+---
+
+## 10 Official Japanese Spring Qualities (環境省十大療養泉)
+
+- **単純温泉 (單純溫泉 / Simple Thermal)**: 無色透明、溫和順口，適合長泡與初次泡湯
+- **塩化物泉 (氯化物泉 / Chloride Spring)**: 微鹹保溫力強，泡完不易著涼（溫熱之湯）
+- **炭酸水素塩泉 (碳酸氫鹽泉 / Bicarbonate Spring)**: 軟化角質滑溜如化妝水（三大美肌泉質）
+- **硫酸塩泉 (硫酸鹽泉 / Sulfate Spring)**: 滋潤肌膚、舒緩旅途疲勞（癒傷之湯）
+- **二酸化炭素泉 (二氧化碳泉 / Carbonated Spring)**: 天然微溫氣泡泉，促進血液循環（如長湯ラムネ）
+- **含鉄泉 (含鐵泉 / Iron Spring)**: 接觸空氣呈赤茶色金泉（如有馬金泉）
+- **酸性泉 (酸性泉 / Acidic Spring)**: 低 pH 強殺菌收斂感（如草津、玉川）
+- **含よう素泉 (含碘泉 / Iodine Spring)**: 稀少古海水泉，千葉與北海道著名
+- **硫黄泉 (硫磺泉 / Sulfur Spring)**: 乳白或翡翠濁湯，經典溫泉蛋香氣
+- **放射能泉 (放射能泉 / Radon Spring)**: 微量天然氡氣深層暖身（如三朝、增富）
+
+---
+
+## 91 Curated Featured Day-Use Hot Springs Across Japan
+
+### 登別 夢元狹霧湯 (夢元さぎり湯) — 北海道 登別温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hokkaido-sagiriyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥490
+- **Spring Quality**: 硫黄泉 (pH 2.2) | 54°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: Yes
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 07:00–21:00（最終受付 20:30） | **Closed**: 年中無休
+- **Overview**: 登別溫泉街上唯一的公眾錢湯，不用花大錢住溫泉飯店，不到 500 日圓就能泡到與大飯店同等級的乳白硫磺源泉「一号乙泉」與稀有的明礬泉。
+- **Day-Tripper Tip**: 無免費沐浴乳，可自備小瓶或於櫃檯零買肥皂與毛巾。早晨 7 點開門時池水最新鮮清淨。
+
+### 函館市營 谷地頭溫泉 (函館市営 谷地頭温泉) — 北海道 函館市
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hokkaido-yachigashira
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥460
+- **Spring Quality**: 含鉄泉 (pH 6.4) | 65°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 06:00–22:00（最終受付 21:00） | **Closed**: 每月第 2・4 個週二
+- **Overview**: 搭路面電車終點站即達的市民大浴場。濃厚茶褐色鐵鹽泉完全源泉掛流，五稜郭造型露天風呂極具特色，460 日圓就能享有絕佳暖身力。
+- **Day-Tripper Tip**: 市電一日券順遊首選！裡面無提供沐浴備品，記得從旅館帶毛巾與洗浴組。
+
+### 定山溪 豐平峽溫泉 (豊平峡温泉) — 北海道 定山渓温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hokkaido-hoheikyo
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,000
+- **Spring Quality**: 炭酸水素塩泉 (pH 6.8) | 51°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–22:30（最終受付 21:45） | **Closed**: 年中無休
+- **Overview**: 札幌近郊口碑第一的 100% 源泉掛流日歸溫泉，可容納 200 人的巨型庭園露天風呂秋楓冬雪皆壯麗。館內正宗印度窯烤甩餅咖哩更是名物。
+- **Day-Tripper Tip**: 礦物質極濃使地板呈現層層石灰華紋理，步行時留意腳下。泡完必點起司烤餅！
+
+### 十勝岳 吹上露天之湯 (吹上露天の湯) — 北海道 上富良野
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hokkaido-fukiage
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 酸性泉 (pH 2.5) | 47°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 24小時（無照明建議白天前往） | **Closed**: 無休（冬季積雪視路況）
+- **Overview**: 隱藏於十勝岳山林中的免費天然野湯，因日劇《來自北國》取景聞名。純粹的岩池湧出溫熱酸泉，被針葉林與山嵐環繞。
+- **Day-Tripper Tip**: 男女混浴、無更衣室（僅簡易遮蔽），允許穿著泳衣或圍大浴巾入浴，禁止使用肥皂。
+
+### 札幌 苗穗站前溫泉 藏之湯 (苗穂駅前温泉 蔵ノ湯) — 北海道 札幌市
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hokkaido-kuranoyu
+- **Category**: 溫泉錢湯 | **Day-Use**: Yes | **Adult Fee**: ¥490
+- **Spring Quality**: 単純温泉 (pH 8.2) | 34°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Bring Own | Towel: rental | Tattoo: no
+- **Hours**: 10:00–24:00 | **Closed**: 年中無休
+- **Overview**: 距離札幌站僅一站距離的超級高 CP 值溫泉錢湯！北海道公定錢湯價 490 日圓竟然就有露天洞窟風呂、高溫桑拿與冷水池。
+- **Day-Tripper Tip**: 省錢背包客在札幌市區晚上解乏神點，自備沐浴乳和毛巾就能用 490 日圓泡好泡滿。
+
+### 青森 酸湯溫泉 檜木千人風呂 (酸ヶ湯温泉（ヒバ千人風呂）) — 青森県 八甲田山
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-aomori-sukayu
+- **Category**: 旅館立寄湯 | **Day-Use**: Yes | **Adult Fee**: ¥1,000
+- **Spring Quality**: 酸性泉 (pH 1.6) | 50°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: included | Tattoo: ok
+- **Hours**: 07:00–17:30（日歸入浴；女性專用時段 08:00–09:00） | **Closed**: 無休
+- **Overview**: 八甲田山中三百年歷史的國民保養溫泉第 1 號。160 疊全青森檜木無柱大浴場「千人風呂」壯觀震撼，乳白強酸性硫磺泉力道十足。
+- **Day-Tripper Tip**: 千人風呂為傳統混浴，館方提供可泡湯用「湯浴み着」租借，亦有男女分開的「玉の湯」小浴場。
+
+### 青森 黃金崎不老不死溫泉 (黄金崎不老ふ死温泉) — 青森県 深浦・五能線
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-aomori-furofushi
+- **Category**: 旅館立寄湯 | **Day-Use**: Yes | **Adult Fee**: ¥600
+- **Spring Quality**: 含鉄泉 (pH 6.4) | 51°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 海邊露天 08:00–16:00（最終受付 15:30） | **Closed**: 不定休
+- **Overview**: 與日本海浪花零距離的海蝕岩露天風呂！只要 600 日圓日歸門票，就能一邊聽潮聲一邊浸在濃郁赤褐色鐵泉裡望向地平線。
+- **Day-Tripper Tip**: 日歸無法泡夕陽時段（16:00 後為住客專用），但午後海風與藍海配赤湯一樣震撼，海邊池無沖洗設備。
+
+### 岩手 元湯 夏油溫泉 (元湯 夏油温泉) — 岩手県 北上市
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-iwate-geto
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 塩化物泉 (pH 6.7) | 60°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 10:00–15:00（5月上旬〜11月上旬營業） | **Closed**: 冬季休業（11月中旬〜5月上旬）
+- **Overview**: 藏身燒石連峰溪谷深處的東北秘湯橫綱。沿溪畔分布五處從池底自然湧出的野趣露天池，最具代表性的「大湯」水溫激燙暢快。
+- **Day-Tripper Tip**: 夏季限定開放！部分溪畔露天池為混浴並設有女性專用時段，建議事先確認當日開放池別。
+
+### 秋田 乳頭溫泉鄉 鶴之湯 (乳頭温泉郷 鶴の湯温泉) — 秋田県 乳頭温泉郷
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-akita-tsurunoyu
+- **Category**: 旅館立寄湯 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 硫黄泉 (pH 6.7) | 53°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: ok
+- **Hours**: 10:00–15:00（週一僅開放內湯） | **Closed**: 無休（週一露天清掃休）
+- **Overview**: 日本秘湯夢幻之最！黑木茅草屋頂本陣與四種不同泉質源泉，不需提前半年搶住宿，700 日圓即可日歸體驗池底湧出的粉青乳白露天湯。
+- **Day-Tripper Tip**: 避開週一（露天風呂清掃日）。乳白泉水完全不透光，混浴露天池由女性更衣室可直接蹲身入池，另設有女性專用露天。
+
+### 秋田 玉川溫泉 (玉川温泉) — 秋田県 八幡平
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-akita-tamagawa
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥800
+- **Spring Quality**: 酸性泉 (pH 1.2) | 98°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 10:00–15:00（4月下旬〜11月下旬營業） | **Closed**: 冬季休業
+- **Overview**: 單一湧出口湧出量日本第一（每分鐘 9,000 公升）且 pH 1.2 強酸奇蹟之湯。館內分為 50% 與 100% 源泉池，泡完有強烈收斂與通體舒暢感。
+- **Day-Tripper Tip**: 酸度極強，切記先從 50% 池試水溫，皮膚有小傷口會明顯刺痛，絕對不可揉眼睛，泡後務必用清水沖淨。
+
+### 宮城 鳴子溫泉 瀧之湯 (鳴子温泉 滝の湯) — 宮城県 鳴子温泉郷
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-miyagi-takinoyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥200
+- **Spring Quality**: 硫黄泉 (pH 2.9) | 47°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 07:30–22:00 | **Closed**: 年中無休
+- **Overview**: 擁有千年歷史的溫泉神社正下方共同浴場。全檜木浴槽搭配高處傾瀉而下的白濁硫磺瀑布打湯，只要 200 日圓銅板價就能享有頂級名湯！
+- **Day-Tripper Tip**: 無沖洗蓮蓬頭與肥皂，專注於純粹泡湯的傳統共同浴場，投幣買券直接入場，極推薦給鐵道日歸旅人。
+
+### 山形 銀山溫泉 白銀湯 (銀山温泉 共同浴場 しろがね湯) — 山形県 銀山温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-yamagata-shirogane
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 硫酸塩泉 (pH 6.7) | 63°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 08:00–17:00（最終受付 16:30） | **Closed**: 不定休
+- **Overview**: 住不起一晚五萬日圓的銀山旅館？建築大師隈研吾設計的三角木格子共同浴場就在入口處，500 日圓就能泡到純正銀山源泉！
+- **Day-Tripper Tip**: 空間精巧一次容納約 5–6 人，泉溫偏燙，建議挑非尖峰時段入場，順便在溫泉街旁的免費足湯「和楽足湯」歇腳。
+
+### 山形 藏王溫泉 大露天風呂 (蔵王温泉 大露天風呂) — 山形県 蔵王温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-yamagata-zao
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 酸性泉 (pH 1.9) | 48°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 06:00–19:00（4月下旬〜11月下旬營業） | **Closed**: 冬季休業
+- **Overview**: 順著白濁強酸溪流而建的巨型溪谷梯田露天池，水色呈現如翡翠牛乳般的青白色，頭頂是滿山楓葉與白樺林，純粹至極的泡湯體驗。
+- **Day-Tripper Tip**: 因保護自然溪流禁止使用肥皂洗髮精，另藏王溫泉街上有「上湯」「下湯」「川原湯」三座 200 日圓共同浴場全年開放！
+
+### 福島 高湯溫泉 暖暖湯 (高湯温泉 あったか湯) — 福島県 高湯温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-fukushima-attakayu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥250
+- **Spring Quality**: 硫黄泉 (pH 2.7) | 48°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–21:00（最終受付 20:30） | **Closed**: 每週四
+- **Overview**: 被評選為全國溫泉滿意度前茅的高湯溫泉公眾浴場。僅需 250 日圓就能在山間木造露天池中，享受 100% 不加水不加溫的濃白青色硫磺源泉。
+- **Day-Tripper Tip**: CP 值天花板！設有露天浴場與貸切風呂（另計費），無沐浴乳請自備毛巾。
+
+### 福島 飯坂溫泉 鯖湖湯 (飯坂温泉 鯖湖湯) — 福島県 飯坂温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-fukushima-sabakoyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥200
+- **Spring Quality**: 単純温泉 (pH 8.5) | 51°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 06:00–22:00 | **Closed**: 每週一
+- **Overview**: 俳聖松尾芭蕉曾泡過的日本最古木造建築風格共同浴場。明治風挑高木造湯屋配上 200 日圓票價，是體驗飯坂「超燙熱湯文化」的第一站。
+- **Day-Tripper Tip**: 飯坂的湯以「45℃ 以上極燙」聞名！入池前請多澆水適應並勿隨意開冷水，自備肥皂毛巾。
+
+### 草津溫泉 白旗之湯 (草津温泉 白旗の湯) — 群馬県 草津温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gunma-shirahata
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 酸性泉 (pH 2.1) | 51°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 05:00–23:00 | **Closed**: 無休
+- **Overview**: 草津湯畑正旁邊的免費共同浴場！引入草津唯一呈微微乳白色的珍貴「白旗源泉」，內設熱湯與溫湯兩槽，免費就能體驗草津最頂級泉質。
+- **Day-Tripper Tip**: 草津對外開放免費共同浴場為「白旗」「千代の湯」「地蔵の湯」三處。請遵守當地禮儀：先淋熱水再下池、勿加冷水、帶走垃圾。
+
+### 草津溫泉 西之河原露天風呂 (草津温泉 西の河原露天風呂) — 群馬県 草津温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gunma-sainokawara
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥800
+- **Spring Quality**: 酸性泉 (pH 1.6) | 94°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 07:00–20:00（12–3月 09:00 起；最終受付 19:30） | **Closed**: 年中無休
+- **Overview**: 總面積高達 500 平方公尺、日本數一數二壯闊的單一露天大池！四面環山毫無遮蔽，入夜點燈後氤氳湯煙宛如幻境。
+- **Day-Tripper Tip**: 純露天設施沒有室內清洗處與肥皂。若想一次泡「大滝乃湯＋御座之湯＋西の河原」，推薦買草津三湯手形更省錢！
+
+### 草津溫泉 大瀧乃湯 (草津温泉 大滝乃湯) — 群馬県 草津温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gunma-otakinoyu
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥980
+- **Spring Quality**: 酸性泉 (pH 2.1) | 47°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 09:00–21:00（最終受付 20:00） | **Closed**: 年中無休
+- **Overview**: 草津設備最完善的日歸溫泉館，引入美肌口碑最高的「煮川源泉」。最大亮點是從 38℃ 一路泡到 46℃ 的傳統「合わせ湯」循序漸進四連浴池。
+- **Day-Tripper Tip**: 每月第 2・4 個週六舉辦「白濁之湯日」，會將平時堆積的湯之花攪動成奶白色！
+
+### 伊香保溫泉 石段之湯 (伊香保温泉 石段の湯) — 群馬県 伊香保温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gunma-ikaho
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥410
+- **Spring Quality**: 硫酸塩泉 (pH 6.4) | 42°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–20:30（11–3月 至 20:00） | **Closed**: 每月第 2・4 個週二
+- **Overview**: 座落於伊香保 365 階石段街中段的市營共同浴場。只要 410 日圓就能泡到茶褐色珍貴「黃金之湯」源泉，還附二樓塌塌米大廣間休息。
+- **Day-Tripper Tip**: 鐵質豐富容易染黃淺色毛巾，建議帶深色毛巾！往上走到石段盡頭還有「伊香保露天風呂」（¥450）。
+
+### 那須溫泉 元湯 鹿之湯 (那須温泉 元湯 鹿の湯) — 栃木県 那須温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tochigi-shikanoyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 硫黄泉 (pH 2.6) | 63°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 08:00–18:00（最終受付 17:30） | **Closed**: 年中無休
+- **Overview**: 開湯 1300 年的栃木最古名湯！木造高挑湯屋內一字排開 41℃、42℃、43℃、44℃、46℃、48℃ 六種溫度的乳白硫磺槽，是日本最正統的短時間湯治文化體驗。
+- **Day-Tripper Tip**: 嚴禁使用肥皂洗髮精，依循古法「かぶり湯（以木杓淋頭）」後挑戰短泡 3 分鐘！
+
+### 鬼怒川溫泉站前 鬼怒太之湯（足湯） (鬼怒川温泉駅前 鬼怒太の湯) — 栃木県 鬼怒川温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tochigi-kinuta
+- **Category**: 免費足湯 | **Day-Use**: Yes | **Adult Fee**: 免費
+- **Spring Quality**: 単純温泉 (pH 8.6) | 43°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 09:00–17:00 | **Closed**: 無休
+- **Overview**: 走出車站剪票口 10 秒就到的免費足湯！等日光東武特急電車前的最佳暖腳去處，泉水溫潤清澈。
+- **Day-Tripper Tip**: 記得隨身帶一條擦腳手帕，旁邊商店也有販售可愛的鬼怒太毛巾。
+
+### 茨城 袋田溫泉 關所之湯 (袋田温泉 関所の湯) — 茨城県 大子・袋田瀑布
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-ibaraki-fukuroda
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥800
+- **Spring Quality**: 単純温泉 (pH 8.9) | 33°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–20:00 | **Closed**: 第 1・3 週四
+- **Overview**: 看完日本三大名瀑「袋田瀑布」後最順路的高鹼性日歸溫泉。露天風呂伴隨溪風與山綠，館內提供茨城名產奧久慈軍雞與蕎麥麵。
+- **Day-Tripper Tip**: 平日 17:00 後有夜間優惠票價，泡完皮膚滑溜感明顯。
+
+### 埼玉 秩父溫泉 滿願之湯 (秩父温泉 満願の湯) — 埼玉県 長瀞・秩父
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-saitama-mangan
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥850
+- **Spring Quality**: 単純温泉 (pH 9.3) | 22°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–21:00（最終受付 20:30） | **Closed**: 年中無休
+- **Overview**: 面朝奧長瀞瀑布溪谷的 pH 9.3 強鹼美肌日歸湯，從東京池袋搭西武線一日小旅行即可輕鬆抵達，露天池聽著滿願瀑布水聲極度放鬆。
+- **Day-Tripper Tip**: 假日 10:00 開館人潮最少，入館費平日 850 日圓（假日 1,000 日圓）。
+
+### 千葉 養老溪谷 利生之湯 (養老渓谷 滝見苑ごりやくの湯) — 千葉県 養老渓谷
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-chiba-goriyaku
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,050
+- **Spring Quality**: 含よう素泉 (pH 7.9) | 19°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–18:00（最終受付 17:00） | **Closed**: 每週三
+- **Overview**: 關東極具代表性的稀有「含碘（含よう素）黑湯」日歸溫泉！房總半島山林露天池與清澈黃金黑湯，健行完粟又瀑布後來泡最完美。
+- **Day-Tripper Tip**: 秋季 11 月底至 12 月初是關東最晚紅葉名所，泡湯順賞楓葉超值。
+
+### 東京 蒲田溫泉（濃厚黑湯錢湯） (蒲田温泉) — 東京都 大田区・蒲田
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tokyo-kamata
+- **Category**: 溫泉錢湯 | **Day-Use**: Yes | **Adult Fee**: ¥550
+- **Spring Quality**: 炭酸水素塩泉 (pH 8.4) | 22°C | **Free-Flowing**: No | **Open-Air**: No | **Sauna**: Yes
+- **Amenities**: Soap: Bring Own | Towel: rental | Tattoo: ok
+- **Hours**: 10:00–24:00 | **Closed**: 年中無休
+- **Overview**: 羽田機場紅眼班機前後必泡！550 日圓東京公定錢湯價即可泡到伸手不見五指的「漆黑咖啡色」天然黑湯溫泉，還保留昭和卡拉OK大宴會廳與名物釜飯！
+- **Day-Tripper Tip**: 東京多數傳統錢湯對刺青友善！高溫池達 45℃ 以上非常有感，自備洗髮精毛巾或現場買 ¥100 小包。
+
+### 東京 武藏小山溫泉 清水湯 (武蔵小山温泉 清水湯) — 東京都 品川区・武蔵小山
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tokyo-shimizuyu
+- **Category**: 溫泉錢湯 | **Day-Use**: Yes | **Adult Fee**: ¥550
+- **Spring Quality**: 含よう素泉 (pH 8.3) | 36°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Bring Own | Towel: rental | Tattoo: ok
+- **Hours**: 平日 12:00–24:00／週日 08:00–24:00 | **Closed**: 每週一（遇假日開隔日休）
+- **Overview**: 東京都內神級溫泉錢湯！僅需 550 日圓就能同時享受「美肌黑湯」與深層 1500m 湧出的「含碘黃金湯」雙天然源泉，還附帶露天池與絕佳質感內裝。
+- **Day-Tripper Tip**: 週末早上 8 點就有「朝風呂」晨泡！桑拿另加 ¥400。泡完順逛日本最長拱廊商店街「Palm」。
+
+### 東京 前野原溫泉 佐屋之湯處 (前野原温泉 さやの湯処) — 東京都 板橋区
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tokyo-sayanoyu
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥930
+- **Spring Quality**: 塩化物泉 (pH 7.4) | 41°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 09:00–24:00（最終受付 23:00） | **Closed**: 年中無休
+- **Overview**: 東京 23 區內極罕見的「源泉掛け流し」鶯色濁湯日歸溫泉！改建自昭和古民家，泡完可在面向枯山水庭園的木造和室吃現磨十割蕎麥麵。
+- **Day-Tripper Tip**: 平日 930 日圓（假日 1,300 日圓）在東京內超值到不可思議，完全有身處京都或箱根旅館的錯覺。
+
+### 箱根 天山湯治鄉 (箱根湯寮・天山湯治郷) — 神奈川県 箱根湯本
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kanagawa-tenzan
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,450
+- **Spring Quality**: 塩化物泉 (pH 8.6) | 68°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–23:00（最終受付 22:00） | **Closed**: 12月中旬定檢休
+- **Overview**: 箱根日歸溫泉的最高標竿！擁有自家七口源泉 100% 掛流、不用加溫循環，野趣橫生的山林石造露天池、洞窟蒸氣風呂與溪畔木造休憩廊，質感勝過多數高價旅館。
+- **Day-Tripper Tip**: 門票不附毛巾（可自備或現場買），另有「はしご湯券」加 ¥100 可連泡隔壁的「一休」！館內僅收現金。
+
+### 箱根 強羅花壇（住宿限定代表） (箱根 強羅花壇) — 神奈川県 箱根強羅
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kanagawa-gorakadan
+- **Category**: 住宿限定旅館 | **Day-Use**: Stay Only | **Adult Fee**: 僅住宿
+- **Spring Quality**: 単純温泉 (pH 8.1) | 54°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: included | Tattoo: ok
+- **Hours**: 住宿限定（無單純日歸）
+- **Overview**: 舊閑院宮別邸改建的頂級溫泉旅館，收錄於此作為「住宿限定旅館」分類對照。開啟頂部「只看可日歸」即會自動隱藏，避免日歸旅人白跑一趟。
+- **Day-Tripper Tip**: 預算有限的日歸族建議改去附近的「強羅站前國民宿舎」或「箱根湯寮」「天山湯治郷」！
+
+### 長野 野澤溫泉 大湯（十三外湯） (野沢温泉 大湯) — 長野県 野沢温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-nagano-nozawa-oyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 硫黄泉 (pH 8.6) | 68°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 05:00–23:00（12–3月 06:00 起） | **Closed**: 無休
+- **Overview**: 全日本最慷慨的日歸溫泉村！村內 13 座歷史外湯全數免費自由巡禮，由「湯仲間」居民每日手刷維護。江戶湯屋建築的大湯正是象徵中心。
+- **Day-Tripper Tip**: 野澤外湯的水非常燙（常在 44℃ 以上），想加冷水前務必先問湯池裡的其他泡客一聲！商店可買實體印章集章布。
+
+### 長野 上諏訪溫泉 片倉館 千人風呂 (上諏訪温泉 片倉館 千人風呂) — 長野県 上諏訪温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-nagano-katakurakan
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥850
+- **Spring Quality**: 単純温泉 (pH 8.2) | 62°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 10:00–20:00（最終受付 19:30） | **Closed**: 每月第 2・4 個週二
+- **Overview**: 國家重要文化財！1928 年落成的羅馬神殿風洋館大浴場，1.1 公尺深的站立式大理石浴池底鋪滿圓潤鵝卵石，踩在石頭上泡湯是獨一無二的昭和浪漫。
+- **Day-Tripper Tip**: 電影《羅馬浴場》取景地之一！二樓還有壯觀的洋式休憩空間可免費歇息。
+
+### 長野 白骨溫泉 公共野天風呂 (白骨温泉 公共野天風呂) — 長野県 白骨温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-nagano-shirahone
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 硫黄泉 (pH 6.4) | 47°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 08:30–16:30（4月下旬〜11月下旬） | **Closed**: 每週四・冬季休業
+- **Overview**: 「泡三天三年不感冒」的信州秘湯名所！沿階梯走下湯川溪畔，在飛瀑聲中浸入夢幻乳白色硫磺炭酸水素鹽泉，700 日圓超親民。
+- **Day-Tripper Tip**: 上高地或乘鞍岳下山順泡首選，禁止使用肥皂以保護溪流。
+
+### 長野 白馬八方溫泉 八方之湯 (白馬八方温泉 八方の湯) — 長野県 白馬村
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-nagano-happo
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥850
+- **Spring Quality**: 単純温泉 (pH 11.3) | 50°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: ok
+- **Hours**: 10:00–21:00（最終受付 20:30） | **Closed**: 不定休
+- **Overview**: 日本屈指可數的 pH 11.3 強鹼性天然氫溫泉！滑雪與北阿爾卑斯登山後泡進滑如絲綢的露天池，仰望白馬三山雪峰無比暢快。
+- **Day-Tripper Tip**: 因為外國滑雪客眾多，設施對刺青友善，入口處亦附設免費足湯。
+
+### 新潟 妙高燕溫泉 黃金之湯（秘湯野湯） (燕温泉 黄金の湯) — 新潟県 妙高高原
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-niigata-tsubame
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 硫黄泉 (pH 6.4) | 45°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 日出〜日沒（5月中旬〜11月上旬） | **Closed**: 冬季積雪封閉
+- **Overview**: 藏在妙高山麓森林步道裡的極品免費野湯！男女分池並備有簡易木造更衣棚，濃郁乳白湯花飄散於青綠樹影之間。
+- **Day-Tripper Tip**: 男女分浴對一般旅人非常友善！再往山谷深處走還有更野性的混浴「河原の湯」。
+
+### 新潟 越後湯澤 駒子之湯 (越後湯沢温泉 駒子の湯) — 新潟県 越後湯沢
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-niigata-komako
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥600
+- **Spring Quality**: 単純温泉 (pH 8.1) | 54°C | **Free-Flowing**: No | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 10:00–21:00（最終受付 20:30） | **Closed**: 每週四
+- **Overview**: 以川端康成《雪國》女主角命名的町營共同浴場。搭新幹線來一日滑雪後，600 日圓就能在純樸和風浴場把寒意一次沖散。
+- **Day-Tripper Tip**: 越後湯澤町共有五座 600 日圓町營共同浴場，附設免費塌塌米休息室，性價比極高。
+
+### 山梨 放任不管溫泉（富士山日出絕景） (ほったらかし温泉) — 山梨県 山梨市
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-yamanashi-hottarakashi
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥900
+- **Spring Quality**: 単純温泉 (pH 10.1) | 41°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 日出前 1 小時〜22:00（最終受付 21:30） | **Closed**: 年中無休
+- **Overview**: 全日本人氣前三名的絕景日歸溫泉！天未亮便開門迎客，居高臨下將甲府盆地雲海與富士山晨曦盡收眼底，泡完配一顆現炸「溫玉炸蛋」堪稱人生享受。
+- **Day-Tripper Tip**: 分「あっちの湯」與「こっちの湯」兩館各 ¥900，初訪優先選視野更寬闊的「あっちの湯」！
+
+### 山梨 增富之湯（日本名氡氣泉） (増富の湯) — 山梨県 北杜市・増富ラジウム温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-yamanashi-masutomi
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥870
+- **Spring Quality**: 放射能泉 (pH 6.5) | 30°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–19:00 | **Closed**: 每週三（整修期間詳見官網）
+- **Overview**: 戰國名將武田信玄的隱藏湯治場，是少見的「不感溫（25℃〜35℃）」天然放射能（氡氣）源泉！可以悠閒慢泡 30 分鐘以上，體內卻從核心深處發暖。
+- **Day-Tripper Tip**: 初次造訪別被微涼的源泉池嚇到，採「溫冷交互長泡」是老湯客最推崇的泡法。
+
+### 富山 宇奈月溫泉總湯 (宇奈月温泉総湯 湯めどころ宇奈月) — 富山県 黒部峡谷
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-toyama-unazuki
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥510
+- **Spring Quality**: 単純温泉 (pH 8.8) | 89°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–22:00（最終受付 21:00） | **Closed**: 每週二
+- **Overview**: 搭黑部峽谷小火車前後絕佳落腳點！510 日圓就能泡進號稱日本透明度最高的弱鹼美肌源泉，一樓門口附設免費足湯與飲泉。
+- **Day-Tripper Tip**: 離車站只要一分鐘，建築乾淨明亮，四樓還有免費展望休憩室。
+
+### 石川 山中溫泉 總湯 菊之湯 (山中温泉 総湯 菊の湯) — 石川県 加賀温泉郷・山中
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-ishikawa-kikunoyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥490
+- **Spring Quality**: 硫酸塩泉 (pH 8.3) | 48°C | **Free-Flowing**: No | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 06:45–22:30 | **Closed**: 年中無休
+- **Overview**: 北陸「總湯文化」的典範！男女浴場分屬兩座風情迥異的唐破風木造湯屋，深達 1 公尺的深湯池讓松尾芭蕉盛讚「不須扶桑花，山中湯即美」。
+- **Day-Tripper Tip**: 無免費肥皂洗髮精（門口可買），泡完一定要去廣場旁的「溫泉蛋體驗槽」現煮溫泉蛋吃！
+
+### 石川 山代溫泉 古總湯 (山代温泉 古総湯) — 石川県 加賀温泉郷・山代
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-ishikawa-yamashiro
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 硫酸塩泉 (pH 7.7) | 63°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 06:00–22:00 | **Closed**: 每月第 4 個週三 06:00–12:00 清掃
+- **Overview**: 忠實復原明治時代湯屋的絕美建築！漆紅漆黑壁面、九谷燒手工磁磚與彩繪玻璃天窗灑落日光，完全不設蓮蓬頭，專注體驗純粹的「浸湯」美學。
+- **Day-Tripper Tip**: 如需要沖洗身體與洗頭，買「古總湯＋總湯」共通券（¥700）一次逛完兩座最划算！
+
+### 福井 蘆原溫泉 Sentopia 蘆原 (あわら温泉 セントピアあわら) — 福井県 あわら温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-fukui-awara
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥550
+- **Spring Quality**: 塩化物泉 (pH 7.4) | 65°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–22:00（最終受付 21:30） | **Closed**: 每週二
+- **Overview**: 被譽為「關西奧座敷」的福井蘆原溫泉核心日歸浴場。550 日圓便能享有充滿藝術感的「天之湯／地之湯」露天與桑拿，順道體驗門口的「蘆湯」豪華免費足湯。
+- **Day-Tripper Tip**: 館內竟然還附設溫泉蛋製作體驗與寬敞和室，北陸新幹線延伸後交通更方便。
+
+### 岐阜 奧飛驒 平湯之森 (奥飛騨 平湯温泉 ひらゆの森) — 岐阜県 奥飛騨温泉郷・平湯
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gifu-hirayunomori
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 炭酸水素塩泉 (pH 6.7) | 66°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 10:00–21:00（最終受付 20:30） | **Closed**: 年中無休
+- **Overview**: 全台灣與日本旅人一致狂推的神級日歸溫泉！只要 700 日圓就能在 1 萬 5 千坪森林中暢泡男女合計 16 座不同泉色與溫度的源泉掛流露天風呂！
+- **Day-Tripper Tip**: 從高山往返上高地或新穗高纜車的必停站！寄放行李於巴士站後花 2 小時來回泡到爽，門口還有超香飛驒牛定食。
+
+### 岐阜 奧飛驒 新穗高之湯（溪谷野湯） (奥飛騨 新穂高の湯) — 岐阜県 奥飛騨温泉郷・新穂高
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gifu-shinhotaka
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: ¥300
+- **Spring Quality**: 単純温泉 (pH 7.4) | 54°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 08:00–18:00（4月下旬〜10月底） | **Closed**: 冬季休業・溪水暴漲休
+- **Overview**: 緊鄰蒲田川急流正旁的超開放公共露天野湯！就在大橋下方、三面環繞壯闊北阿爾卑斯群山，只要 300 日圓清掃協力金就能融入大自然。
+- **Day-Tripper Tip**: 男女混浴，女性可穿泳衣或圍浴巾入浴（男性需穿泳褲或裸浴），無肥皂沖洗設備。
+
+### 岐阜 下呂溫泉 溪畔露天風呂 (下呂温泉 クアガーデン露天風呂) — 岐阜県 下呂温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gifu-gero-kuagarden
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 単純温泉 (pH 9.2) | 55°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 08:00–21:00（最終受付 20:15） | **Closed**: 每週四（遇假日開）
+- **Overview**: 日本三大名泉下呂的平價日歸溫泉好選擇！面臨飛驒川設有六種露天與打湯設施，泉水如美容液般滑潤。橋下另有著名的免費「噴泉池足湯」。
+- **Day-Tripper Tip**: 下呂還有「白鷺の湯」（¥430 歐風共同浴場）與「幸乃湯」（¥430 錢湯）都是省錢泡名泉的絕佳選擇！
+
+### 靜岡 熱海站前溫泉浴場 (熱海駅前温泉浴場) — 静岡県 熱海温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-shizuoka-atami-ekimae
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 塩化物泉 (pH 7.7) | 69°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 14:00–21:00 | **Closed**: 每週二
+- **Overview**: 藏身在熱海站前熱鬧商店街二樓的昭和秘密共同浴場！觀光客多半走過錯過，只要 500 日圓就能泡到熱海道地超燙源泉掛流，完全不受高房價束縛。
+- **Day-Tripper Tip**: 僅營業至 21:00、無肥皂毛巾（現場可買），旁邊車站廣場就是免費的「家康の湯」足湯。
+
+### 靜岡 西伊豆 澤田公園露天風呂 (西伊豆 沢田公園露天風呂) — 静岡県 堂ヶ島温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-shizuoka-sawada
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥600
+- **Spring Quality**: 硫酸塩泉 (pH 8.7) | 54°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 09:00–18:00（冬季至 17:00） | **Closed**: 每週二
+- **Overview**: 築於海蝕斷崖頂端的絕世小浴池！僅 600 日圓便坐擁 270 度駿河灣海景與堂島奇岩，黃昏時分夕陽沉入海面的金色光芒令人屏息。
+- **Day-Tripper Tip**: 浴池精緻一次容納約 5–6 人，無肥皂淋浴區，純粹享受海風與夕陽。
+
+### 愛知 猿投溫泉 金泉之湯 (猿投温泉 日帰り温泉 金泉の湯) — 愛知県 豊田市・猿投
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-aichi-sanage
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,580
+- **Spring Quality**: 放射能泉 (pH 8.6) | 17°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: included | Tattoo: no
+- **Hours**: 09:30–23:30（最終受付 22:30） | **Closed**: 年中無休
+- **Overview**: 愛知縣內首家獲飲泉許可的 100% 天然氡氣溫泉日歸名館！入場費已包含大小毛巾與館內服，並可自備水壺裝取珍貴天然氡泉回家。
+- **Day-Tripper Tip**: 從名古屋出發約一小時車程即可深入森林，適合泡一整天。
+
+### 三重 湯之山 片岡溫泉 Aquaignis (片岡温泉 アクアイグニス) — 三重県 湯の山温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-mie-aquaignis
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥600
+- **Spring Quality**: 単純温泉 (pH 8.5) | 43°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 06:00–24:00 | **Closed**: 年中無休
+- **Overview**: 令人不敢相信只要 600 日圓（假日 800 日圓）的建築大師級日歸溫泉！竹林環繞的極簡清水模露天風呂、100% 源泉掛流，清早 6 點就開門營業。
+- **Day-Tripper Tip**: 內有世界甜點冠軍辻口博啓的麵包烘焙坊，晨泡後配剛出爐可頌與牛奶超享受！
+
+### 兵庫 有馬溫泉 金之湯 (有馬温泉 金の湯) — 兵庫県 有馬温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hyogo-arima-kin
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥650
+- **Spring Quality**: 含鉄泉 (pH 6.4) | 94°C | **Free-Flowing**: No | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 08:00–22:00（最終受付 21:30） | **Closed**: 第 2・4 週二
+- **Overview**: 日本三大古湯有馬的代表外湯！不用入住高價旅館，650 日圓就能泡到富含海鹽 2 倍濃度與鐵質的赤銅色「金泉」，保溫與暖身效果極強。
+- **Day-Tripper Tip**: 強烈推薦買「金之湯＋銀之湯」二湯套票（¥850）！外面還有免費金泉足湯，毛巾會被鐵質染紅記得帶舊毛巾。
+
+### 兵庫 有馬溫泉 銀之湯 (有馬温泉 銀の湯) — 兵庫県 有馬温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hyogo-arima-gin
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥550
+- **Spring Quality**: 二酸化炭素泉 (pH 6.2) | 32°C | **Free-Flowing**: No | **Open-Air**: No | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–21:00（最終受付 20:30） | **Closed**: 第 1・3 週二
+- **Overview**: 與金之湯齊名的透明「銀泉」外湯，融合碳酸泉與放射能泉，水質清爽滑順並附帶蒸氣桑拿，人潮通常比金之湯悠閒許多。
+- **Day-Tripper Tip**: 建議安排「先泡銀之湯溫和舒緩，再泡金之湯鎖住熱度」的經典日歸順序。
+
+### 兵庫 城崎溫泉 御所之湯（七大外湯） (城崎温泉 外湯 御所の湯) — 兵庫県 城崎温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hyogo-kinosaki-gosho
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥800
+- **Spring Quality**: 塩化物泉 (pH 7.4) | 65°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: ok
+- **Hours**: 07:00–23:00 | **Closed**: 每月第 1・3 週四
+- **Overview**: 城崎七大外湯中人氣最高的「美人の湯」！全開放式庭園露天風呂面對天然瀑布與山林，而且城崎全區七大外湯皆為「刺青完全友善」國際模範溫泉街。
+- **Day-Tripper Tip**: 日歸想一次泡三湯以上，直接買「外湯一日巡禮券 ゆめぱ（¥1,500）」七湯無限進出超划算！
+
+### 京都 船岡溫泉（文化財級昭和錢湯） (京都 船岡温泉) — 京都府 京都市北区
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kyoto-funaoka
+- **Category**: 溫泉錢湯 | **Day-Use**: Yes | **Adult Fee**: ¥550
+- **Spring Quality**: 単純温泉 | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Bring Own | Towel: rental | Tattoo: ok
+- **Hours**: 15:00–25:00（週日 08:00 起） | **Closed**: 年中無休
+- **Overview**: 登錄有形文化財的京都百年名錢湯！更衣室天花板鑲滿精雕細琢的天狗與牛若丸木雕、馬約利卡彩磚，還附露天池、檜木池與免費桑拿，550 日圓體驗京都活歷史。
+- **Day-Tripper Tip**: 對刺青友善！無免費洗浴乳，入口可便宜購買，週日早晨 8 點就開放朝湯。
+
+### 京都 鞍馬溫泉 峰麓湯 (くらま温泉（峰麓湯）) — 京都府 京都市左京区・鞍馬
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kyoto-kurama
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,200
+- **Spring Quality**: 硫黄泉 (pH 8.5) | 17°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–20:00 | **Closed**: 不定休
+- **Overview**: 京都近郊最富秘湯氛圍的山林露天溫泉！爬完鞍馬寺至貴船神社的山道後，浸入北山杉林包圍的清香硫磺露天池，疲勞一掃而空。
+- **Day-Tripper Tip**: 只泡戶外露天池「峰麓湯」單券更實惠，春秋賞櫻賞楓季節建議中午前入場避開人潮。
+
+### 大阪 延羽之湯 鶴橋 (延羽の湯 鶴橋店) — 大阪府 大阪市生野区・鶴橋
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-osaka-nobeha
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥950
+- **Spring Quality**: 単純温泉 (pH 7.7) | 43°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 09:00–26:00（最終受付 25:00） | **Closed**: 年中無休
+- **Overview**: 大阪市中心竟然藏著源泉掛流天然露天風呂！營業到凌晨兩點，桑拿熱波ロウリュ演出與超大休息空間深受在地人喜愛，逛街走斷腿後的救星。
+- **Day-Tripper Tip**: 離鶴橋燒肉街僅 5 分鐘，泡完大吃燒肉超爽快。基本門票不含毛巾記得自帶。
+
+### 滋賀 雄琴溫泉 Agaryanse（琵琶湖絕景） (おごと温泉 湯元舘 あがりゃんせ) — 滋賀県 おごと温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-shiga-agaryanse
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,450
+- **Spring Quality**: 単純温泉 (pH 9) | 31°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: included | Tattoo: no
+- **Hours**: 10:00–24:00（最終受付 23:00） | **Closed**: 不定休
+- **Overview**: 從京都站搭電車僅 20 分鐘即達的琵琶湖畔大型日歸溫泉！門票含毛巾與館內服，可邊泡 pH 9.0 美肌露天湯邊眺望廣闊琵琶湖。
+- **Day-Tripper Tip**: 館內有上萬本漫畫與躺椅區，非常適合安排雨天備案待一整天。
+
+### 奈良 十津川溫泉 瀧之湯 (十津川温泉 滝の湯) — 奈良県 十津川村
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-nara-totsukawa
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥600
+- **Spring Quality**: 炭酸水素塩泉 (pH 7.7) | 70°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 09:30–20:00 | **Closed**: 每週二
+- **Overview**: 日本首個發布「100% 源泉掛流宣言」的秘境村落！全村溫泉絕不循環過濾，瀧之湯的溪谷露天池就在飛瀑正旁，600 日圓即可沉浸於純淨硫磺香美肌泉。
+- **Day-Tripper Tip**: 沿國道 168 號自駕熊野古道時絕佳中繼站，旁邊的「庵の湯」另有免費足湯。
+
+### 和歌山 南紀白濱 崎之湯（臨海古湯） (南紀白浜温泉 崎の湯) — 和歌山県 南紀白浜温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-wakayama-sakinoyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 塩化物泉 (pH 8.1) | 79°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 08:00–17:00（夏季至 19:00；最終受付提早 30 分） | **Closed**: 年中無休（惡劣海象暫停）
+- **Overview**: 記載於《萬葉集》的千年臨海露天岩風呂！池緣距太平洋波濤僅數公尺，浪花彷彿隨時拍進池中，只要 500 日圓就能享有日本最壯麗的海景古湯。
+- **Day-Tripper Tip**: 為保護海洋全面禁用肥皂與洗髮精。早晨 8 點剛開門時陽光灑滿海面最震撼。
+
+### 和歌山 湯之峰溫泉 壺湯（世界遺產溫泉） (湯の峰温泉 つぼ湯) — 和歌山県 熊野古道・湯の峰
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-wakayama-tsuboyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥800
+- **Spring Quality**: 硫黄泉 (pH 7.3) | 90°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 06:00–21:00（30分鐘完全包場輪替制） | **Closed**: 年中無休
+- **Overview**: 全世界唯一登錄聯合國世界文化遺產、且真的可以泡進去的溫泉！小木屋內的天然岩石洞穴池每 30 分鐘輪替包場，據說一天之中泉水會變換七種乳白色澤。
+- **Day-Tripper Tip**: 800 日圓門票同時包含對面的「公眾浴場」一次入場券！記得在旁邊湯筒買生雞蛋煮溫泉蛋。
+
+### 和歌山 川湯溫泉 仙人風呂（冬季掘河野湯） (川湯温泉 仙人風呂) — 和歌山県 熊野・川湯温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-wakayama-senninburo
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 炭酸水素塩泉 (pH 7.5) | 73°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 06:30–22:00（12月〜2月底；非冬季可自行在河床挖小池） | **Closed**: 河川增水暫停
+- **Overview**: 每年冬天直接把大塔川河床截流挖出的超巨大天然溫泉池！寬 40 公尺、長 15 公尺完全免費，每週六晚間點起數百盞「湯煙燈火」夢幻絕倫。
+- **Day-Tripper Tip**: 男女混浴可著泳衣入場，非冬季時也能自備小鏟子在淺灘自己挖出專屬足湯！
+
+### 鳥取 三朝溫泉 河原風呂（免費河岸野湯） (三朝温泉 河原風呂) — 鳥取県 三朝温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tottori-misasa-kawara
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 放射能泉 (pH 6.9) | 56°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 24小時（偶數日清晨清掃） | **Closed**: 無休
+- **Overview**: 世界屈指可數的高濃度天然氡氣（鐳）溫泉「三朝」的地標！三朝橋正下方的開放式免費河岸露天池，旁邊另設免費足湯。
+- **Day-Tripper Tip**: 河原風呂為無遮蔽露天混浴，若害羞或重視隱私，步行 3 分鐘的共同浴場「株湯」（¥300）同樣是極品源泉掛流！
+
+### 鳥取 三朝溫泉 株湯（300圓共同浴場） (三朝温泉 元湯 株湯) — 鳥取県 三朝温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tottori-kabuyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥300
+- **Spring Quality**: 放射能泉 (pH 7) | 47°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: ok
+- **Hours**: 08:00–21:45（週一 10:00 起） | **Closed**: 年中無休
+- **Overview**: 三朝溫泉發祥源泉正上方的溫馨木造共同浴場！300 日圓即附沐浴備品，還設有免費足湯與飲泉處，是在地長輩每日必訪的養生名湯。
+- **Day-Tripper Tip**: 泉溫頗具暖身力，泡完在老街喝杯咖啡散步非常寫意。
+
+### 島根 溫泉津溫泉 元湯（石見銀山世界遺產古湯） (温泉津温泉 元湯 泉薬湯) — 島根県 温泉津温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-shimane-yunotsu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 塩化物泉 (pH 6.4) | 49°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 06:00–20:00 | **Closed**: 年中無休
+- **Overview**: 與石見銀山同列世界遺產的 1300 年藥湯！不加水、不加溫的 100% 自然湧出濁湯，內分 46℃ 激熱湯與 42℃ 適溫湯，療癒力在日本溫泉百選中常居首位。
+- **Day-Tripper Tip**: 旁邊的昭和木造洋館「薬師湯」（¥600）同樣極美，兩家步行 1 分鐘可一次制霸！
+
+### 岡山 湯原溫泉 砂湯（西日本露天風呂橫綱） (湯原温泉 砂湯) — 岡山県 湯原温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-okayama-sunayu
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 単純温泉 (pH 9.3) | 45°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 24小時（週三 09:30–14:00 定期清掃） | **Closed**: 無休
+- **Overview**: 名列全國露天風呂番付「西日本橫綱」的免費名湯！坐落於雄偉湯原水壩正下方，河底砂礫不斷冒出溫熱泉泡，分為美人之湯、子寶之湯、長壽之湯三池。
+- **Day-Tripper Tip**: 免費混浴但設有男女簡易更衣室，附近商店可租「湯浴み着」連身泡湯衣，女性旅人也能安心體驗。
+
+### 廣島 宮濱溫泉 紅滿作之湯 (宮浜温泉 べにまんさくの湯) — 広島県 宮島対岸・廿日市
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hiroshima-benimansaku
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥800
+- **Spring Quality**: 放射能泉 (pH 7.4) | 26°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–23:00（最終受付 22:30） | **Closed**: 每月第 3 個週二
+- **Overview**: 眺望世界遺產宮島與瀨戶內海平靜波光的絕景日歸溫泉！結束宮島嚴島神社一日散步後，800 日圓就能看海泡湯、大吃廣島牡蠣定食。
+- **Day-Tripper Tip**: 二樓餐廳面海視野極佳，門外還有免費足湯區。
+
+### 山口 長門湯本溫泉 恩湯 (長門湯本温泉 恩湯) — 山口県 長門湯本温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-yamaguchi-onto
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 単純温泉 (pH 9.7) | 39°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–22:00 | **Closed**: 每月第 3 個週二
+- **Overview**: 2020 年重生的設計獎名作公眾浴場！39℃ 溫潤源泉直接從浴池底部的巨大天然岩盤湧出，仰望高挑木構梁柱聽著泉水聲，是日本最令人感動的平價立湯空間之一。
+- **Day-Tripper Tip**: 浴池深 1 公尺適合站立與靠牆緩泡，泡完沿音信川河畔竹林步道散步配瓦片蕎麥麵！
+
+### 愛媛 道後溫泉本館（神之湯） (道後温泉本館（神の湯）) — 愛媛県 道後温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-ehime-dogo
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 単純温泉 (pH 9.1) | 42°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: ok
+- **Hours**: 06:00–23:00（最終受付 22:30） | **Closed**: 12月大掃除 1 日休
+- **Overview**: 日本最古三千年溫泉與國家重要文化財！全館已完成保存修理並全面重開，700 日圓即可走進《神隱少女》靈感源頭的木造三層湯屋泡 100% 掛流神之湯。
+- **Day-Tripper Tip**: 早晨 6 點打響刻太鼓開館時最具儀式感！如排隊太長，步行 2 分鐘的「飛鳥乃湯泉」（¥610）與「椿の湯」（¥450）同樣是道後源泉。
+
+### 香川 鹽江溫泉 行基之湯 (塩江温泉 行基の湯) — 香川県 高松・塩江
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kagawa-gyoki
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 硫黄泉 (pH 9.1) | 17°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–21:00 | **Closed**: 每月第 1・3 週二
+- **Overview**: 高松奧座敷、奈良時代高僧行基開湯的千年美肌名泉。500 日圓親民票價就能在山谷露天池放鬆，旁邊就是道之驛可買讚岐農產。
+- **Day-Tripper Tip**: 吃完高松烏龍麵巡禮後開車約 40 分鐘即達，非常寧靜舒心。
+
+### 德島 祖谷溫泉（纜車溪谷秘湯立寄） (和の宿 ホテル祖谷温泉) — 徳島県 祖谷渓
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tokushima-iya
+- **Category**: 旅館立寄湯 | **Day-Use**: Yes | **Adult Fee**: ¥1,700
+- **Spring Quality**: 硫黄泉 (pH 9.1) | 38°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 07:30–17:00（最終受付 16:00） | **Closed**: 年中無休
+- **Overview**: 日本三大秘境祖谷的夢幻體驗！無須花大錢住一晚，直接搭傾斜 42 度專用纜車下降 170 公尺直抵碧綠祖谷溪畔，浸入 38℃ 細密氣泡硫磺溫湯。
+- **Day-Tripper Tip**: 日歸 1,700 日圓已包含來回專用纜車！因為是 38℃ 溫泉，春秋季節可以舒服慢泡半小時以上。
+
+### 高知 馬路溫泉（柚子村美肌泉） (馬路温泉) — 高知県 安芸郡・馬路村
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kochi-umaji
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 炭酸水素塩泉 (pH 8.6) | 17°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:30–20:00 | **Closed**: 不定休
+- **Overview**: 日本第一柚子產地「馬路村」的清流山林溫泉！碳酸氫鹽泉濃滑如乳液，泡完喝一瓶冰鎮馬路村招牌「ごっくん馬路村」蜂蜜柚子汁堪稱絕配。
+- **Day-Tripper Tip**: 安田川清流就在浴場窗外，深山自駕四國遍路必收私房點。
+
+### 大分 別府 竹瓦溫泉（明治名建築共同浴場） (別府温泉 竹瓦温泉) — 大分県 別府八湯・別府温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-oita-takegawara
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥300
+- **Spring Quality**: 炭酸水素塩泉 (pH 8) | 51°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 普通浴 06:30–22:30／砂湯 08:00–22:30（砂湯 ¥1,500） | **Closed**: 每月第 3 個週三
+- **Overview**: 別府溫泉的靈魂象徵！1938 年建成的雄偉唐破風瓦頂木造建築，只要 300 日圓就能走下階梯進入半地下石造浴池，體驗別府百年的「ジモ泉」共同浴場文化。
+- **Day-Tripper Tip**: 普通浴無蓮蓬頭與肥皂，直接用溫泉水淋身後入池！別忘了順道在別府站拿一本實體「スパポート」對照本 App 收集八湯！
+
+### 大分 別府 葫蘆溫泉（米其林三星日歸） (別府 鉄輪温泉 ひょうたん温泉) — 大分県 別府八湯・鉄輪温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-oita-hyotan
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥940
+- **Spring Quality**: 塩化物泉 (pH 5.5) | 99°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: ok
+- **Hours**: 09:00–25:00（最終受付 24:00） | **Closed**: 4月・7月・12月各休 2–3 日
+- **Overview**: 連續獲得《米其林綠色指南》三星評價的日本最強日歸溫泉！獨創「湯雨竹」竹枝降溫法，不加一滴冷水就將 100℃ 源泉瞬間降溫成 100% 純源泉，還有瀑布湯、砂湯與地獄蒸美食。
+- **Day-Tripper Tip**: 連刺青旅人也能安心入場！18:00 後有夜間優惠價，中庭的溫泉蛋與地獄蒸布丁必吃。
+
+### 大分 由布院 下之湯（金鱗湖畔共同浴場） (由布院温泉 下ん湯) — 大分県 由布院温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-oita-shitanyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥200
+- **Spring Quality**: 単純温泉 (pH 8.3) | 52°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 09:00–20:00 | **Closed**: 無休
+- **Overview**: 金鱗湖畔超具風情的茅草屋頂 200 日圓共同浴場！半露天設計可看見由布岳與湖面晨霧，是預算有限也能在湯布院享受百年湯屋的秘密名所。
+- **Day-Tripper Tip**: 採傳統男女混浴且無更衣隔間，建議一大早或平日造訪。另可改去車站步行 10 分的「乙丸温泉館」（¥200 男女分開）。
+
+### 大分 長湯溫泉 彈珠汽水溫泉館 (長湯温泉 ラムネ温泉館) — 大分県 竹田市・長湯温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-oita-lamune
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 二酸化炭素泉 (pH 6.4) | 32°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: ok
+- **Hours**: 10:00–22:00 | **Closed**: 每月第 1 個週三
+- **Overview**: 建築大師藤森照信設計的童話風黑燒杉建築，擁有全日本數一數二的高濃度天然「二氧化碳氣泡泉」！入池 10 秒全身便覆滿閃亮銀色汽水氣泡，門票竟然只要 500 日圓！
+- **Day-Tripper Tip**: 露天池為 32℃ 氣泡冷溫泉，先泡個 15 分鐘全身氣泡，再進 42℃ 濁湯內湯暖身最正統！
+
+### 熊本 黑川溫泉 新明館 洞窟風呂 (黒川温泉 山の宿 新明館（洞窟風呂）) — 熊本県 黒川温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kumamoto-kurokawa-shinmeikan
+- **Category**: 旅館立寄湯 | **Day-Use**: Yes | **Adult Fee**: ¥600
+- **Spring Quality**: 塩化物泉 (pH 6.9) | 78°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: ok
+- **Hours**: 08:30–21:00（入湯手形對應） | **Closed**: 不定休
+- **Overview**: 黑川溫泉「入湯手形」制度的發起旅館！由先代主人耗時多年以鑿子與鐵鎚親手挖出 30 公尺深天然岩洞，600 日圓或手形一格就能體驗超神秘的溪流洞窟風呂。
+- **Day-Tripper Tip**: 在黑川觀光案內所買「入湯手形」（¥1,500 任選三家露天旅館立寄湯），是全九州最划算的日歸湯巡玩法！
+
+### 熊本 山鹿溫泉 櫻湯 (山鹿温泉 さくら湯) — 熊本県 山鹿温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kumamoto-sakurayu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥350
+- **Spring Quality**: 単純温泉 (pH 9.6) | 40°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 06:00–24:00 | **Closed**: 每月第 3 個週三
+- **Overview**: 九州最大級的江戶建築木造溫泉殿堂！350 日圓就能在壯闊宮殿級木造挑高空間裡，浸泡 pH 9.6 如化妝水般柔滑的源泉掛流溫湯。
+- **Day-Tripper Tip**: 無免費沐浴乳請自帶，營業到午夜 24:00 超方便，夜晚打燈外觀極美。
+
+### 佐賀 嬉野溫泉 西博爾德之湯 (嬉野温泉 公衆浴場 シーボルトの湯) — 佐賀県 嬉野温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-saga-siebold
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥450
+- **Spring Quality**: 炭酸水素塩泉 (pH 8.1) | 77°C | **Free-Flowing**: No | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 06:00–22:00（最終受付 21:30） | **Closed**: 每月第 3 個週三
+- **Overview**: 橘紅尖塔的哥德洋風公眾浴場，只要 450 日圓即能體驗「日本三大美肌之湯」嬉野源泉！泉水濃稠滑潤得像在泡化妝水，泡完順吃嬉野溫泉湯豆腐。
+- **Day-Tripper Tip**: 開門時間早達 6:00，西九州新幹線通車後從長崎或博多出發超快。
+
+### 佐賀 武雄溫泉 元湯 (武雄温泉 元湯) — 佐賀県 武雄温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-saga-takeo
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 炭酸水素塩泉 (pH 8.4) | 51°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 06:30–24:00（最終受付 23:00） | **Closed**: 12月中旬定檢
+- **Overview**: 穿過東京車站建築師辰野金吾設計的朱紅「樓門」，便是 1876 年建造至今的現役最古木造公眾浴場！500 日圓可享受溫湯與熱湯兩座高挑古浴槽。
+- **Day-Tripper Tip**: 連宮本武藏與伊達政宗都曾泡過的 1300 年古泉，營業到午夜超友善！
+
+### 福岡 二日市溫泉 博多湯 (二日市温泉 博多湯) — 福岡県 筑紫野市・二日市
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-fukuoka-hakatayu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥300
+- **Spring Quality**: 単純温泉 (pH 8.5) | 44°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–21:00（最終受付 20:30） | **Closed**: 年中無休
+- **Overview**: 博多出發搭電車僅 15 分鐘的萬葉千年古湯！1860 年創業的老舖「博多湯」只要 300 日圓就能泡到不加水不加溫的 100% 源泉掛流，水質柔滑飄著淡淡硫磺氣息。
+- **Day-Tripper Tip**: 二樓休息室僅加收小額茶水費，順道參觀太宰府天滿宮時絕佳的午後泡湯行程。
+
+### 長崎 雲仙溫泉 小地獄溫泉館 (雲仙温泉 小地獄温泉館) — 長崎県 雲仙温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-nagasaki-unzen-kojigoku
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 硫黄泉 (pH 3.1) | 75°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 09:00–20:00（最終受付 19:30） | **Closed**: 不定休
+- **Overview**: 吉田松陰曾造訪的江戶名湯！就在噴氣騰騰的小地獄源泉正旁邊，500 日圓就能沉浸在如牛奶般濃厚的白濁酸性硫磺泉中，木造湯屋散發濃郁古味。
+- **Day-Tripper Tip**: 雲仙溫泉街內另有 ¥200「湯の里温泉共同浴場（だんきゅう風呂）」，時間夠的話兩間一次收服！
+
+### 宮崎 京町溫泉 曙莊日歸浴場 (京町温泉 あけぼの荘（公衆浴場）) — 宮崎県 えびの市・京町温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-miyazaki-kyomachi
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥350
+- **Spring Quality**: 単純温泉 (pH 7.8) | 50°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 07:00–21:00 | **Closed**: 不定休
+- **Overview**: 宮崎縣內湧出量數一數二的懷舊溫泉鄉。只要 350 日圓就能泡到淡琥珀色植物有機質源泉掛流與家庭式溫馨露天池，展現南九州極致平價溫泉日常。
+- **Day-Tripper Tip**: 整個京町溫泉鄉遍布 ¥250–¥400 的純樸源泉湯屋，自備毛巾肥皂即可輕鬆跳湯。
+
+### 鹿兒島 指宿 砂蒸會館 砂樂 (指宿温泉 砂むし会館 砂楽) — 鹿児島県 指宿温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kagoshima-saraku
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,100
+- **Spring Quality**: 塩化物泉 (pH 7.4) | 75°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: included | Tattoo: ok
+- **Hours**: 08:30–21:00（最終受付 20:30） | **Closed**: 年中無休
+- **Overview**: 世界罕見的海岸天然地熱砂蒸溫泉！被溫泉加熱的海岸黑砂覆蓋全身 10 分鐘即大汗淋漓，起身再跳入大浴場洗去細砂、泡熱呼呼塩化物泉，暢快程度破表。
+- **Day-Tripper Tip**: 如果只想省錢泡湯，附近也有 ¥300 的古老共同浴場「元湯温泉」！砂蒸會提供專用浴衣。
+
+### 鹿兒島 霧島 櫻櫻溫泉（天然泥湯） (霧島温泉 さくらさくら温泉（泥湯）) — 鹿児島県 霧島温泉郷
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kagoshima-kirishima-sakura
+- **Category**: 旅館立寄湯 | **Day-Use**: Yes | **Adult Fee**: ¥800
+- **Spring Quality**: 硫黄泉 (pH 5.5) | 68°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: no
+- **Hours**: 10:00–20:00（最終受付 19:00） | **Closed**: 年中無休
+- **Overview**: 九州極稀有的天然溫泉泥巴湯！浴池旁備有從源泉採集的天然礦物泥桶，可以從臉到腳全身敷泥，800 日圓日歸體驗頂級天然美肌 SPA。
+- **Day-Tripper Tip**: 敷泥後等約 5 分鐘再洗淨入池，隔天肌膚滑順度超有感！
+
+### 沖繩 瀨長島 龍神之湯 (琉球温泉 龍神の湯（瀬長島）) — 沖縄県 豊見城市・瀬長島
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-okinawa-ryujin
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥1,500
+- **Spring Quality**: 塩化物泉 (pH 7.4) | 47°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: Yes
+- **Amenities**: Soap: Provided | Towel: included | Tattoo: no
+- **Hours**: 06:00–24:00（最終受付 23:00） | **Closed**: 年中無休
+- **Overview**: 連沖繩都能泡到正宗地下 1000 公尺天然溫泉！站立式露天池直望湛藍東海與慶良間諸島，頭頂每隔幾分鐘就有那霸機場起降的飛機低空掠過，極度震撼。
+- **Day-Tripper Tip**: 平日 ¥1,500（假日 ¥1,700）含毛巾，非常適合回台灣搭機前最後一站來泡湯看夕陽！
+
+### 北海道 知床羅臼 熊之湯（免費森林秘湯） (羅臼温泉 熊の湯) — 北海道 知床・羅臼
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hokkaido-kumanoyu
+- **Category**: 秘湯・野湯 | **Day-Use**: Yes | **Adult Fee**: 免費（寸志）
+- **Spring Quality**: 硫黄泉 (pH 7.2) | 62°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 24小時（男女分浴） | **Closed**: 無休
+- **Overview**: 知床半島原生林中的在地漁師愛湯！男女分浴且完全免費，當地漁民定下著名的「熊之湯十條入浴心得」，泉水激燙舒暢。
+- **Day-Tripper Tip**: 嚴禁未經詢問任意放冷水！當地漁師非常愛護此湯，帶著敬意打招呼往往能收穫超熱情聊天。
+
+### 群馬 四萬溫泉 清流之湯 (四万温泉 四万清流の湯) — 群馬県 四万温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-gunma-shima-seiryu
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 硫酸塩泉 (pH 7.4) | 62°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 10:00–21:00（最終受付 20:30） | **Closed**: 每月第 4 個週三
+- **Overview**: 被譽為「可治四萬種病」的四萬溫泉町營日歸溫泉！只要 500 日圓就能面朝碧藍「四萬藍」清流泡源泉掛流露天池，性價比完勝。
+- **Day-Tripper Tip**: 再往上走溫泉街還有三座免費共同浴場（河原の湯、上の湯、御夢想の湯）可一路散步收集！
+
+### 靜岡 伊東溫泉 東海館 (伊東温泉 東海館（文化財日歸入浴）) — 静岡県 伊東温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-shizuoka-tokaikan
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 単純温泉 (pH 8.1) | 47°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 僅週六、週日與國定假日 11:00–19:00 | **Closed**: 平日僅開放建築參觀（不可泡湯）
+- **Overview**: 1928 年落成的木造三層歷史旅館，現為觀光文化館。每逢週末開放 500 日圓日歸入浴，能泡進名雕師雕琢的「唐獅子噴水口」全磁磚大浴場！
+- **Day-Tripper Tip**: 注意僅週末假日開放泡湯！平日可去伊東市內七福神共同浴場（¥300 起）。
+
+### 長野 澀溫泉 九番湯 澀大湯 (渋温泉 九番湯 渋大湯) — 長野県 渋温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-nagano-shibu-oyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥500
+- **Spring Quality**: 塩化物泉 (pH 6.7) | 68°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 10:00–16:00（日歸客唯一開放之外湯） | **Closed**: 不定休
+- **Overview**: 澀溫泉九座外湯中大多僅供住客，但最具代表性的「九番湯 大湯」特別於白天開放非住客 500 日圓日歸入浴！泉質濃厚微濁，還配有免費「のぞき足湯」。
+- **Day-Tripper Tip**: 前往地獄谷野猿公苑看雪猴泡湯後順遊必去！入場券請於旁邊澀溫泉停車場售票處購買。
+
+### 大分 別府 鐵輪藥草蒸湯 (別府 鉄輪むし湯) — 大分県 別府八湯・鉄輪温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-oita-kannawa-mushiyu
+- **Category**: 共同浴場・外湯 | **Day-Use**: Yes | **Adult Fee**: ¥700
+- **Spring Quality**: 塩化物泉 (pH 5.8) | 95°C | **Free-Flowing**: Yes | **Open-Air**: No | **Sauna**: Yes
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 06:30–20:00（最終受付 19:30） | **Closed**: 每月第 4 個週四
+- **Overview**: 鎌倉時代一遍上人創設的日本最古天然藥草蒸氣浴！在鋪滿清香「石菖」藥草的石室中躺臥 8 分鐘，溫泉蒸氣逼出全身排毒大汗，隨後再跳進內湯洗淨舒暢。
+- **Day-Tripper Tip**: 需自備 T 恤短褲或現場租專用浴衣（¥220），外頭附設免費地熱足蒸湯！
+
+### 熊本 南阿蘇 地獄溫泉 雀之湯 (南阿蘇 地獄温泉 青風荘（すずめの湯）) — 熊本県 南阿蘇村
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-kumamoto-jigoku
+- **Category**: 旅館立寄湯 | **Day-Use**: Yes | **Adult Fee**: ¥1,000
+- **Spring Quality**: 酸性泉 (pH 2.8) | 43°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: rental | Tattoo: ok
+- **Hours**: 10:00–17:00（最終受付 16:00） | **Closed**: 每週二・三
+- **Overview**: 從熊本地震浴火重生的阿蘇傳奇秘湯！「雀之湯」直接從池底泥沙與岩縫湧出熱泉與硫磺氣泡，附提供免費專穿湯浴衣，男女安心同泡奇蹟源泉。
+- **Day-Tripper Tip**: 入場費即包含泡湯衣租借，泡完湧泉後記得到附設的「元の湯」沖去細泥。
+
+### 東京 奧多摩溫泉 萌木之湯 (奥多摩温泉 もえぎの湯) — 東京都 奥多摩町
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-tokyo-moeginoyu
+- **Category**: 日歸溫泉館 | **Day-Use**: Yes | **Adult Fee**: ¥850
+- **Spring Quality**: 硫黄泉 (pH 9.7) | 17°C | **Free-Flowing**: No | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Provided | Towel: bring_own | Tattoo: no
+- **Hours**: 10:00–20:00（12–3月 至 19:00） | **Closed**: 每週一
+- **Overview**: 竟然還在東京都內！搭 JR 電車直達奧多摩溪谷，850 日圓就能在古生代岩盤湧出的 pH 9.7 強鹼滑湯裡望著多摩川清流與紅葉。
+- **Day-Tripper Tip**: 登山健行後非常熱門，週末下午常需入場管制，建議上午或平日造訪。
+
+### 北海道 登別 大湯沼川天然足湯 (登別 大湯沼川天然足湯) — 北海道 登別温泉
+- **Direct Map Link**: https://noworneverev.github.io/japan-onsen-map/?spot=cur-hokkaido-noboribetsu-ashiyu
+- **Category**: 免費足湯 | **Day-Use**: Yes | **Adult Fee**: 免費
+- **Spring Quality**: 硫黄泉 (pH 2.8) | 42°C | **Free-Flowing**: Yes | **Open-Air**: Yes | **Sauna**: No
+- **Amenities**: Soap: Bring Own | Towel: bring_own | Tattoo: ok
+- **Hours**: 24小時（建議白天前往） | **Closed**: 無休
+- **Overview**: 真正的「溫泉溪流」免費天然足湯！大湯沼溢出的熱湯順溪流下成為森林裡的一條暖河，直接把雙腳泡進冒煙的原始林溪水裡，野趣滿點。
+- **Day-Tripper Tip**: 免費但沒有賣毛巾的地方，務必自備小毛巾與好穿脫的鞋子，冬天泡腳尤其夢幻！

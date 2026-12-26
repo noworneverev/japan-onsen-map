@@ -456,11 +456,13 @@ export function App() {
     return map;
   }, [allSpots, prefName]);
 
-  // Support shareable ?spot=<id> deep-link on load
+  // Support shareable ?spot=<id> and SEO ?pref=<prefecture> deep-links on load
   useEffect(() => {
     if (deepLinkHandled || !datasetLoaded) return;
     const params = new URLSearchParams(window.location.search);
     const spotParam = params.get('spot');
+    const prefParam = params.get('pref');
+
     if (spotParam) {
       const target = allSpots.find((s) => s.id === spotParam);
       if (target) {
@@ -468,6 +470,15 @@ export function App() {
         setDrawerCollapsed(false);
         setMobileDrawerOpen(true);
         setFlyToTarget({ lat: target.lat, lng: target.lng, zoom: 14, ts: Date.now() });
+      }
+    } else if (prefParam) {
+      const prefObj = PREFECTURES.find(
+        (p) => p.nameJa === prefParam || p.shortName === prefParam || p.code === prefParam
+      );
+      if (prefObj) {
+        setFilters((prev) => ({ ...prev, prefecture: prefObj.nameJa }));
+        setDrawerCollapsed(false);
+        setFlyToTarget({ lat: prefObj.lat, lng: prefObj.lng, zoom: 9, ts: Date.now() });
       }
     }
     setDeepLinkHandled(true);
@@ -606,6 +617,58 @@ export function App() {
 
   const selectedSpot = selectedSpotId ? spotLookup.get(selectedSpotId) ?? null : null;
   const quickPreviewSpot = quickPreviewId ? spotLookup.get(quickPreviewId) ?? null : null;
+
+  // Dynamic page title, meta description & TouristAttraction JSON-LD for active spot / prefecture
+  useEffect(() => {
+    const ldId = 'yucho-dynamic-spot-ld';
+    const existing = document.getElementById(ldId);
+    if (!selectedSpot) {
+      document.title = filters.prefecture
+        ? `${prefName(filters.prefecture)} — ${t.appFullTitle}`
+        : t.appFullTitle;
+      if (existing) existing.remove();
+      return;
+    }
+
+    const titleStr = `${spotTitle(selectedSpot)} (${prefName(selectedSpot.prefecture)}) — ${t.appName}`;
+    document.title = titleStr;
+    const descStr = `${spotTitle(selectedSpot)} (${selectedSpot.nameJa}) · ${prefName(selectedSpot.prefecture)} · ${t.categories[selectedSpot.category].label}${
+      selectedSpot.adultFee !== null ? ` · ¥${selectedSpot.adultFee}` : ''
+    }`;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', descStr);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', titleStr);
+
+    const ld = {
+      '@context': 'https://schema.org',
+      '@type': 'TouristAttraction',
+      name: spotTitle(selectedSpot),
+      alternateName: selectedSpot.nameJa,
+      description: selectedSpot.summary,
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: selectedSpot.lat,
+        longitude: selectedSpot.lng,
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressRegion: selectedSpot.prefecture,
+        addressLocality: selectedSpot.area,
+        addressCountry: 'JP',
+      },
+      ...(selectedSpot.adultFee !== null && selectedSpot.adultFee !== undefined
+        ? { priceRange: selectedSpot.adultFee === 0 ? 'Free' : `¥${selectedSpot.adultFee}` }
+        : {}),
+      ...(selectedSpot.website ? { url: selectedSpot.website } : {}),
+    };
+
+    const script = existing ?? document.createElement('script');
+    script.id = ldId;
+    script.setAttribute('type', 'application/ld+json');
+    script.textContent = JSON.stringify(ld);
+    if (!existing) document.head.appendChild(script);
+  }, [selectedSpot, filters.prefecture, prefName, spotTitle, t]);
 
   const bookmarkedSpots = useMemo(
     () => bookmarks.map((id) => spotLookup.get(id)).filter((s): s is OnsenSpot => Boolean(s)),

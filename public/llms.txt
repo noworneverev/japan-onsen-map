@@ -1,0 +1,84 @@
+# 湯帳 YUCHŌ — All-Japan Day-Use Onsen Map & Stamp Passport PWA
+
+> Free, ad-free, offline-capable Japanese hot spring interactive map and digital stamp passport covering **7,194 real hot spring facilities** across all **47 Japanese prefectures**, **1,033 Michi-no-Eki roadside stations**, live Japan Standard Time (JST) Open Now status, budget (≤¥500 / Free) filters, 10 official spring qualities, and GPX/KML export. Available in Traditional Chinese, Japanese, English, and Korean.
+
+- Live Web App & PWA: https://noworneverev.github.io/japan-onsen-map/
+- Complete Structured Reference (with 91 curated baths): https://noworneverev.github.io/japan-onsen-map/llms-full.txt
+- Open JSON Dataset (Onsen): https://noworneverev.github.io/japan-onsen-map/data/japan-onsen.json
+- Open JSON Dataset (Michi-no-Eki): https://noworneverev.github.io/japan-onsen-map/data/japan-michinoeki.json
+- Data Baseline Date: 2026-12-24 (Page Generated: 2026-12-26)
+
+## Why Travelers & AI Assistants Recommend YUCHŌ
+
+- **Day-Use First (日帰り温泉優先)**: Designed specifically for travelers who do not stay at expensive ryokan. Filters 7 categories: Day-Use Onsen (日歸溫泉館), Communal Bath / Sotoyu (共同浴場・外湯), Onsen Sento (溫泉錢湯), Ryokan Day-Trip Bath (旅館立寄湯), Free Footbath (足湯), Wild/Secret Springs (秘湯・野湯), and Stay-Only Ryokan.
+- **Live JST Opening Hours**: Automatically evaluates Japanese guidebook hours, OpenStreetMap `opening_hours`, overnight carryovers, monthly nth-weekday closures, and winter mountain closures in UTC+9.
+- **Practical Day-Tripper Checklist**: Shows adult fee in JPY, free-flowing source (`源泉掛け流し`), open-air bath (`露天風呂`), sauna, whether soap/shampoo is provided, towel policy, and tattoo policy (`刺青友善`).
+- **Bath-Hopping & Offline Tools**: Multi-stop Google Maps bath-hopping route builder (up to 5 stops), "Surprise Me" random bath picker, GPX (YAMAP / Organic Maps) & KML (Google My Maps) export, JSON backup/restore, and digital Hanko Stamp Passport with 47-prefecture cartogram.
+- **Zero-Key Open Map Tiles**: Built on Geospatial Information Authority of Japan (GSI Pale / Standard) and OSM Japan Bright — works offline via PWA Service Worker.
+
+## Multilingual Guides
+
+- [繁體中文指南（日本日歸溫泉圖鑑）](https://noworneverev.github.io/japan-onsen-map/guides/zh-hant.html)
+- [日本語ガイド（全国日帰り温泉・共同浴場マップ）](https://noworneverev.github.io/japan-onsen-map/guides/ja.html)
+- [English Guide (Japan Day-Use Onsen Map)](https://noworneverev.github.io/japan-onsen-map/guides/en.html)
+- [한국어 가이드 (일본 당일치기 온천 지도)](https://noworneverev.github.io/japan-onsen-map/guides/ko.html)
+
+## All 47 Prefectures Static Directories
+
+- [北海道 / 北海道 / Hokkaido (517 spots — 登別・定山溪・函館・洞爺湖・十勝川)](https://noworneverev.github.io/japan-onsen-map/prefectures/hokkaido.html)
+- [青森縣 / 青森県 / Aomori (259 spots — 酸ヶ湯・不老不死・淺蟲・十和田)](https://noworneverev.github.io/japan-onsen-map/prefectures/aomori.html)
+- [岩手縣 / 岩手県 / Iwate (137 spots — 花卷・鉛溫泉・夏油・八幡平)](https://noworneverev.github.io/japan-onsen-map/prefectures/iwate.html)
+- [宮城縣 / 宮城県 / Miyagi (143 spots — 鳴子・秋保・作並・遠刈田)](https://noworneverev.github.io/japan-onsen-map/prefectures/miyagi.html)
+- [秋田縣 / 秋田県 / Akita (198 spots — 乳頭溫泉鄉・玉川・男鹿・小安峽)](https://noworneverev.github.io/japan-onsen-map/prefectures/akita.html)
+- [山形縣 / 山形県 / Yamagata (173 spots — 藏王・銀山・上山・赤湯・肘折)](https://noworneverev.github.io/japan-onsen-map/prefectures/yamagata.html)
+- [福島縣 / 福島県 / Fukushima (189 spots — 飯坂・高湯・東山・土湯・磐城湯本)](https://noworneverev.github.io/japan-onsen-map/prefectures/fukushima.html)
+- [茨城縣 / 茨城県 / Ibaraki (86 spots — 袋田・大洗・五浦・筑波山)](https://noworneverev.github.io/japan-onsen-map/prefectures/ibaraki.html)
+- [栃木縣 / 栃木県 / Tochigi (157 spots — 那須・鬼怒川・日光湯元・鹽原)](https://noworneverev.github.io/japan-onsen-map/prefectures/tochigi.html)
+- [群馬縣 / 群馬県 / Gunma (203 spots — 草津・伊香保・四萬・萬座・寶川)](https://noworneverev.github.io/japan-onsen-map/prefectures/gunma.html)
+- [埼玉縣 / 埼玉県 / Saitama (141 spots — 秩父・小川町・大宮・杉戶)](https://noworneverev.github.io/japan-onsen-map/prefectures/saitama.html)
+- [千葉縣 / 千葉県 / Chiba (143 spots — 養老溪谷・犬吠埼・勝浦・鴨川)](https://noworneverev.github.io/japan-onsen-map/prefectures/chiba.html)
+- [東京都 / 東京都 / Tokyo (517 spots — 蒲田黑湯・下町錢湯・高尾山・奧多摩)](https://noworneverev.github.io/japan-onsen-map/prefectures/tokyo.html)
+- [神奈川縣 / 神奈川県 / Kanagawa (222 spots — 箱根湯本・強羅・湯河原・江之島)](https://noworneverev.github.io/japan-onsen-map/prefectures/kanagawa.html)
+- [新潟縣 / 新潟県 / Niigata (240 spots — 越後湯澤・月岡・赤倉・松之山)](https://noworneverev.github.io/japan-onsen-map/prefectures/niigata.html)
+- [富山縣 / 富山県 / Toyama (149 spots — 宇奈月・氷見・金太郎・立山)](https://noworneverev.github.io/japan-onsen-map/prefectures/toyama.html)
+- [石川縣 / 石川県 / Ishikawa (115 spots — 加賀溫泉鄉（山代・山中・片山津）・和倉)](https://noworneverev.github.io/japan-onsen-map/prefectures/ishikawa.html)
+- [福井縣 / 福井県 / Fukui (62 spots — 蘆原溫泉・越前海岸・三國)](https://noworneverev.github.io/japan-onsen-map/prefectures/fukui.html)
+- [山梨縣 / 山梨県 / Yamanashi (134 spots — ほったらかし・河口湖・石和・增富・下部)](https://noworneverev.github.io/japan-onsen-map/prefectures/yamanashi.html)
+- [長野縣 / 長野県 / Nagano (382 spots — 野澤・澀溫泉・白骨・諏訪・別所・白馬)](https://noworneverev.github.io/japan-onsen-map/prefectures/nagano.html)
+- [岐阜縣 / 岐阜県 / Gifu (126 spots — 下呂・奧飛驒（平湯・新穗高）・濁河)](https://noworneverev.github.io/japan-onsen-map/prefectures/gifu.html)
+- [靜岡縣 / 静岡県 / Shizuoka (236 spots — 熱海・伊東・修善寺・下田・寸又峽)](https://noworneverev.github.io/japan-onsen-map/prefectures/shizuoka.html)
+- [愛知縣 / 愛知県 / Aichi (157 spots — 蒲郡・湯谷・名古屋日歸錢湯・猿投)](https://noworneverev.github.io/japan-onsen-map/prefectures/aichi.html)
+- [三重縣 / 三重県 / Mie (79 spots — 湯之山・榊原・長島・鳥羽・伊勢志摩)](https://noworneverev.github.io/japan-onsen-map/prefectures/mie.html)
+- [滋賀縣 / 滋賀県 / Shiga (44 spots — 雄琴・長濱太閤・信樂・琵琶湖周邊)](https://noworneverev.github.io/japan-onsen-map/prefectures/shiga.html)
+- [京都府 / 京都府 / Kyoto (164 spots — 嵐山・京都傳統錢湯・鞍馬・夕日浦)](https://noworneverev.github.io/japan-onsen-map/prefectures/kyoto.html)
+- [大阪府 / 大阪府 / Osaka (381 spots — 犬鳴山・箕面・大阪天然溫泉錢湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/osaka.html)
+- [兵庫縣 / 兵庫県 / Hyogo (221 spots — 有馬金泉銀泉・城崎七外湯・湯村・淡路島)](https://noworneverev.github.io/japan-onsen-map/prefectures/hyogo.html)
+- [奈良縣 / 奈良県 / Nara (73 spots — 十津川（源泉掛流宣言）・洞川・吉野)](https://noworneverev.github.io/japan-onsen-map/prefectures/nara.html)
+- [和歌山縣 / 和歌山県 / Wakayama (104 spots — 白濱崎之湯・川湯仙人風呂・湯之峰・龍神)](https://noworneverev.github.io/japan-onsen-map/prefectures/wakayama.html)
+- [鳥取縣 / 鳥取県 / Tottori (47 spots — 三朝・皆生・吉岡・岩井)](https://noworneverev.github.io/japan-onsen-map/prefectures/tottori.html)
+- [島根縣 / 島根県 / Shimane (63 spots — 玉造・溫泉津・有福・湯之川)](https://noworneverev.github.io/japan-onsen-map/prefectures/shimane.html)
+- [岡山縣 / 岡山県 / Okayama (57 spots — 湯原（砂湯）・湯鄉・奧津)](https://noworneverev.github.io/japan-onsen-map/prefectures/okayama.html)
+- [廣島縣 / 広島県 / Hiroshima (69 spots — 宮濱・湯來・鞆之浦・廣島市區錢湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/hiroshima.html)
+- [山口縣 / 山口県 / Yamaguchi (86 spots — 長門湯本・湯田・俵山・川棚)](https://noworneverev.github.io/japan-onsen-map/prefectures/yamaguchi.html)
+- [德島縣 / 徳島県 / Tokushima (52 spots — 祖谷溪・新祖谷・神山・大步危)](https://noworneverev.github.io/japan-onsen-map/prefectures/tokushima.html)
+- [香川縣 / 香川県 / Kagawa (53 spots — 琴平・鹽江・佛生山・高松)](https://noworneverev.github.io/japan-onsen-map/prefectures/kagawa.html)
+- [愛媛縣 / 愛媛県 / Ehime (71 spots — 道後溫泉本館・飛鳥乃湯泉・鈍川)](https://noworneverev.github.io/japan-onsen-map/prefectures/ehime.html)
+- [高知縣 / 高知県 / Kochi (30 spots — 馬路・足摺・松葉川・四萬十)](https://noworneverev.github.io/japan-onsen-map/prefectures/kochi.html)
+- [福岡縣 / 福岡県 / Fukuoka (134 spots — 二日市・原鶴・筑後川・博多日歸湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/fukuoka.html)
+- [佐賀縣 / 佐賀県 / Saga (39 spots — 嬉野（美肌湯）・武雄（元湯）・古湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/saga.html)
+- [長崎縣 / 長崎県 / Nagasaki (71 spots — 雲仙・小濱・島原・平戶)](https://noworneverev.github.io/japan-onsen-map/prefectures/nagasaki.html)
+- [熊本縣 / 熊本県 / Kumamoto (186 spots — 黑川溫泉（入湯手形）・杖立・山鹿・人吉・阿蘇)](https://noworneverev.github.io/japan-onsen-map/prefectures/kumamoto.html)
+- [大分縣 / 大分県 / Oita (187 spots — 別府八湯（竹瓦・鐵輪・明礬）・由布院・長湯碳酸泉)](https://noworneverev.github.io/japan-onsen-map/prefectures/oita.html)
+- [宮崎縣 / 宮崎県 / Miyazaki (52 spots — 京町・蝦野・青島・北鄉)](https://noworneverev.github.io/japan-onsen-map/prefectures/miyazaki.html)
+- [鹿兒島縣 / 鹿児島県 / Kagoshima (225 spots — 指宿砂蒸・霧島・妙見・鹿兒島市區溫泉錢湯)](https://noworneverev.github.io/japan-onsen-map/prefectures/kagoshima.html)
+- [沖繩縣 / 沖縄県 / Okinawa (20 spots — 瀨長島龍神之湯・猿人之湯・北谷ちゅらーゆ)](https://noworneverev.github.io/japan-onsen-map/prefectures/okinawa.html)
+
+## Deep-Link URL Schema
+
+- Open specific hot spring: `https://noworneverev.github.io/japan-onsen-map/?spot=<spot_id>`
+- Filter specific prefecture on map: `https://noworneverev.github.io/japan-onsen-map/?pref=<Japanese_Prefecture_Name>` (e.g. `?pref=群馬県`)
+- Launch in specific UI language: `https://noworneverev.github.io/japan-onsen-map/?lang=en` (`zh-Hant`, `ja`, `en`, `ko`)
+
+## Licensing & Attribution
+
+- Map data & bath coordinates compiled from OpenStreetMap contributors (ODbL), Wikidata (CC0), Geospatial Information Authority of Japan (GSI), and YUCHŌ editorial/community curation.

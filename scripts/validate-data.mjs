@@ -117,6 +117,65 @@ if (baseKeys) {
   console.log(`[OK] i18n parity: all 4 locales aligned (${baseKeys.size} keys each)`);
 }
 
+// 4. Validate SEO & GEO discovery assets & index.html JSON-LD
+const ogPath = path.resolve('public/og-cover.png');
+assert(fs.existsSync(ogPath) && fs.statSync(ogPath).size > 20000, 'Missing or invalid public/og-cover.png');
+
+const indexHtml = fs.readFileSync(path.resolve('index.html'), 'utf8');
+assert(indexHtml.includes('property="og:image"'), 'index.html missing og:image');
+assert(indexHtml.includes('rel="canonical"'), 'index.html missing canonical link');
+assert(indexHtml.includes('hreflang="en"'), 'index.html missing hreflang alternates');
+const indexLdMatch = indexHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+assert(Boolean(indexLdMatch), 'index.html missing JSON-LD script');
+if (indexLdMatch) {
+  try {
+    const parsedLd = JSON.parse(indexLdMatch[1]);
+    assert(Array.isArray(parsedLd['@graph']) && parsedLd['@graph'].length >= 3, 'index.html JSON-LD @graph incomplete');
+  } catch (err) {
+    errors.push(`index.html JSON-LD syntax error: ${err.message}`);
+  }
+}
+
+for (const pubFile of ['robots.txt', 'sitemap.xml', 'llms.txt', 'llms-full.txt']) {
+  const full = path.resolve('public', pubFile);
+  assert(fs.existsSync(full) && fs.statSync(full).size > 100, `Missing or empty public/${pubFile}`);
+}
+if (fs.existsSync(path.resolve('public/sitemap.xml'))) {
+  const sm = fs.readFileSync(path.resolve('public/sitemap.xml'), 'utf8');
+  const locCount = (sm.match(/<loc>/g) || []).length;
+  assert(locCount === 52, `Expected 52 URLs in sitemap.xml (root + 4 guides + 47 prefs), got ${locCount}`);
+  console.log(`[OK] SEO/GEO public files: og-cover.png, robots.txt, llms.txt, llms-full.txt, sitemap.xml (${locCount} URLs)`);
+}
+
+// 5. Optional post-build verification of all 51 generated static HTML pages in dist/
+if (process.argv.includes('--check-dist-seo')) {
+  const prefDir = path.resolve('dist/prefectures');
+  const guideDir = path.resolve('dist/guides');
+  const prefFiles = fs.existsSync(prefDir) ? fs.readdirSync(prefDir).filter((f) => f.endsWith('.html')) : [];
+  const guideFiles = fs.existsSync(guideDir) ? fs.readdirSync(guideDir).filter((f) => f.endsWith('.html')) : [];
+  assert(prefFiles.length === 47, `Expected 47 dist/prefectures/*.html, got ${prefFiles.length}`);
+  assert(guideFiles.length === 4, `Expected 4 dist/guides/*.html, got ${guideFiles.length}`);
+
+  let badLdPages = 0;
+  for (const [dir, list] of [[prefDir, prefFiles], [guideDir, guideFiles]]) {
+    for (const f of list) {
+      const html = fs.readFileSync(path.join(dir, f), 'utf8');
+      const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+      if (!m) {
+        badLdPages++;
+        continue;
+      }
+      try {
+        JSON.parse(m[1]);
+      } catch {
+        badLdPages++;
+      }
+    }
+  }
+  assert(badLdPages === 0, `Found ${badLdPages} static SEO pages with missing/invalid JSON-LD`);
+  console.log(`[OK] dist/ static SEO pages: ${prefFiles.length} prefectures + ${guideFiles.length} guides, 0 JSON-LD errors`);
+}
+
 if (errors.length > 0) {
   console.error('\n[FAILED] Data validation errors:');
   for (const e of errors) console.error('  -', e);

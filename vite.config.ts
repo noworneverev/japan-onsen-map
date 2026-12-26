@@ -46,6 +46,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,json}'],
+        globIgnores: ['**/og-cover.png', '**/robots.txt', '**/sitemap.xml', '**/llms*.txt', '**/prefectures/**', '**/guides/**'],
+        navigateFallbackDenylist: [/\/(prefectures|guides)\//, /\.(txt|xml|json)$/i],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
