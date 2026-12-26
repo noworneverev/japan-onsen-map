@@ -1,18 +1,25 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   BookOpen,
   Bookmark,
   ChevronLeft,
   ChevronRight,
-  Clock,
   List,
   Map as MapIcon,
-  Navigation,
   Plus,
+  RefreshCw,
   Search,
-  SlidersHorizontal,
-  Stamp,
   User,
+  WifiOff,
   X,
 } from 'lucide-react';
 import type {
@@ -21,22 +28,20 @@ import type {
   MapFilters,
   OnsenCategory,
   OnsenSpot,
-  SpringQuality,
+  SpotStatusAlert,
   UserProfile,
 } from './types/onsen';
 import { CURATED_ONSEN } from './data/curatedOnsen';
 import {
-  CATEGORY_LIST,
-  CATEGORY_MAP,
   FAMOUS_ONSEN_HUBS,
-  JAPAN_REGIONS_QUICK,
   PREFECTURES,
-  SPRING_QUALITIES,
   haversineKm,
 } from './data/japanMeta';
 import { loadJapanOnsenDataset } from './services/onsenLoader';
-import { evaluateOpenStatus, getJapanNow } from './utils/openHours';
+import { evaluateOpenStatus, getJapanNow, type JapanNow } from './utils/openHours';
+import type { ParsedBackupPayload } from './utils/exportFormats';
 import {
+  consumeGoogleRedirectResult,
   initFirebaseIfConfigured,
   signInWithGoogleFirebase,
   signOutFirebase,
@@ -46,30 +51,55 @@ import {
   buildPassportNumber,
   clearLocalDemoUser,
   createLocalDemoUser,
+  fetchCommunitySpots,
   fetchUserCloudData,
+  loadDeletedBookmarkIds,
+  loadDeletedCheckInIds,
   loadLocalBookmarks,
   loadLocalCheckIns,
   loadLocalCommunitySpots,
   loadLocalDemoUser,
+  mergeCloudAndLocalData,
   persistBookmarkToggle,
   persistCheckIn,
   removeCheckIn,
+  reportSpotStatus,
   saveCommunitySpot,
-  subscribeCommunitySpots,
+  saveLocalBookmarks,
+  saveLocalCheckIns,
 } from './services/dataStore';
 import { LOCALE_OPTIONS, type Locale } from './i18n/messages';
 import { useI18n } from './i18n/I18nContext';
 import { OnsenMap, type MapViewport } from './components/OnsenMap';
 import { SidebarList, type SortMode } from './components/SidebarList';
 import { OnsenDetail } from './components/OnsenDetail';
-import { CheckInModal } from './components/CheckInModal';
-import { SpotEditorModal } from './components/SpotEditorModal';
-import { OnsenPassport } from './components/OnsenPassport';
-import { AccountModal } from './components/AccountModal';
+import { MapHudTop } from './components/MapHudTop';
+import { QuickPreviewCard } from './components/QuickPreviewCard';
+import { TripRouteBar } from './components/TripRouteBar';
+
+// Code-split heavy secondary views & modals for crisp initial load
+const OnsenPassport = lazy(() =>
+  import('./components/OnsenPassport').then((m) => ({ default: m.OnsenPassport }))
+);
+const CheckInModal = lazy(() =>
+  import('./components/CheckInModal').then((m) => ({ default: m.CheckInModal }))
+);
+const SpotEditorModal = lazy(() =>
+  import('./components/SpotEditorModal').then((m) => ({ default: m.SpotEditorModal }))
+);
+const AccountModal = lazy(() =>
+  import('./components/AccountModal').then((m) => ({ default: m.AccountModal }))
+);
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+interface ToastState {
+  msg: string;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 const DEFAULT_FILTERS: MapFilters = {
@@ -88,22 +118,35 @@ const DEFAULT_FILTERS: MapFilters = {
   prefecture: '',
 };
 
+const MAX_TRIP_STOPS = 5;
+
 export function App() {
-  const { t, locale, setLocale, prefName, spotTitle, formatSpotFee } = useI18n();
+  const { t, locale, setLocale, prefName, spotTitle } = useI18n();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('map');
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_FILTERS);
+  const deferredQuery = useDeferredValue(filters.query);
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
-  // yuru-to.net inspired quick preview card when tapping map pins while drawer is collapsed/closed
   const [quickPreviewId, setQuickPreviewId] = useState<string | null>(null);
+  const [tripRouteIds, setTripRouteIds] = useState<string[]>([]);
 
   const [drawerCollapsed, setDrawerCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 840px)').matches : false
+  );
+
+  // Live JST clock refreshed every 60s & when tab returns to foreground
+  const [jstNow, setJstNow] = useState<JapanNow>(() => getJapanNow());
 
   const [baseSpots, setBaseSpots] = useState<OnsenSpot[]>(CURATED_ONSEN);
   const [datasetLoaded, setDatasetLoaded] = useState(false);
+  const [datasetFallback, setDatasetFallback] = useState(false);
+  const [datasetGeneratedAt, setDatasetGeneratedAt] = useState<string | null>(null);
+  const [retryingDataset, setRetryingDataset] = useState(false);
+
   const [communitySpots, setCommunitySpots] = useState<OnsenSpot[]>(() =>
     loadLocalCommunitySpots()
   );
@@ -112,8 +155,8 @@ export function App() {
   const fbStatus = useMemo(() => initFirebaseIfConfigured(), []);
   const [user, setUser] = useState<UserProfile | null>(() => loadLocalDemoUser());
   const [authError, setAuthError] = useState<string | null>(null);
-  const [checkIns, setCheckIns] = useState<CheckInRecord[]>(() => loadLocalCheckIns());
-  const [bookmarks, setBookmarks] = useState<string[]>(() => loadLocalBookmarks());
+  const [checkIns, setCheckIns] = useState<CheckInRecord[]>(() => loadLocalCheckIns(null));
+  const [bookmarks, setBookmarks] = useState<string[]>(() => loadLocalBookmarks(null));
 
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [flyToTarget, setFlyToTarget] = useState<{
@@ -122,7 +165,7 @@ export function App() {
     zoom?: number;
     ts: number;
   } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   const [checkInTarget, setCheckInTarget] = useState<OnsenSpot | null>(null);
   const [editorState, setEditorState] = useState<{
@@ -136,41 +179,160 @@ export function App() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [deepLinkHandled, setDeepLinkHandled] = useState(false);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
-    }, 3200);
-  }, []);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const pendingDeleteTimersRef = useRef<Map<string, number>>(new Map());
+  const touchStartYRef = useRef<number | null>(null);
+  const [drawerDragOffset, setDrawerDragOffset] = useState(0);
 
+  const showToast = useCallback(
+    (msg: string, options?: { actionLabel?: string; onAction?: () => void; durationMs?: number }) => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      setToast({
+        msg,
+        actionLabel: options?.actionLabel,
+        onAction: options?.onAction,
+      });
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, options?.durationMs ?? 3400);
+    },
+    []
+  );
+
+  // Clean up timers on unmount
   useEffect(() => {
-    let active = true;
-    loadJapanOnsenDataset().then((spots) => {
-      if (!active) return;
-      setBaseSpots(spots);
-      setDatasetLoaded(true);
-    });
     return () => {
-      active = false;
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      for (const timer of pendingDeleteTimersRef.current.values()) {
+        window.clearTimeout(timer);
+      }
     };
   }, []);
 
+  // Reactive mobile breakpoint listener
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 840px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Keep JST live status fresh every 60s and whenever app regains visibility
+  useEffect(() => {
+    const tick = () => setJstNow(getJapanNow());
+    const id = window.setInterval(tick, 60_000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  // Load All-Japan dataset + support offline retry & online auto-recovery
+  const fetchFullDataset = useCallback(
+    async (notifySuccess = false) => {
+      setRetryingDataset(true);
+      const res = await loadJapanOnsenDataset();
+      setBaseSpots(res.spots);
+      setDatasetFallback(res.isFallback);
+      setDatasetGeneratedAt(res.generatedAt);
+      setDatasetLoaded(true);
+      setRetryingDataset(false);
+      if (notifySuccess && !res.isFallback) {
+        showToast(t.toastDatasetRetriedOk(res.spots.length.toLocaleString('ja-JP')));
+      }
+    },
+    [showToast, t]
+  );
+
+  useEffect(() => {
+    fetchFullDataset(false);
+  }, [fetchFullDataset]);
+
+  useEffect(() => {
+    if (!datasetFallback) return;
+    const onOnline = () => {
+      fetchFullDataset(true);
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [datasetFallback, fetchFullDataset]);
+
+  // Listen for PWA SW update event from main.tsx
+  useEffect(() => {
+    const onSwUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ applyUpdate?: () => void }>).detail;
+      showToast(t.toastSwUpdateReady, {
+        actionLabel: t.reloadNowBtn,
+        onAction: () => detail?.applyUpdate?.(),
+        durationMs: 12_000,
+      });
+    };
+    window.addEventListener('yucho:sw-update', onSwUpdate);
+    return () => window.removeEventListener('yucho:sw-update', onSwUpdate);
+  }, [showToast, t]);
+
+  // Layered Escape closing + `/` search focus + `[` desktop drawer toggle
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === '[') setDrawerCollapsed((v) => !v);
-      if (e.key === 'Escape') {
-        setFilterPopoverOpen(false);
+      const inEditable =
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement;
+
+      if (e.key === '/' && !inEditable && activeTab !== 'passport') {
+        e.preventDefault();
+        setDrawerCollapsed(false);
+        setMobileDrawerOpen(true);
+        setSelectedSpotId(null);
         setQuickPreviewId(null);
-        setCheckInTarget(null);
-        setAccountModalOpen(false);
-        setEditorState((prev) => (prev.open ? { ...prev, open: false } : prev));
-        if (pickingLocation) setPickingLocation(false);
+        window.setTimeout(() => searchInputRef.current?.focus(), 40);
+        return;
+      }
+
+      if (inEditable) return;
+
+      if (e.key === '[') {
+        setDrawerCollapsed((v) => !v);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (checkInTarget) {
+          setCheckInTarget(null);
+        } else if (editorState.open) {
+          setEditorState({ open: false, mode: 'create', spot: null });
+        } else if (accountModalOpen) {
+          setAccountModalOpen(false);
+        } else if (pickingLocation) {
+          setPickingLocation(false);
+        } else if (filterPopoverOpen) {
+          setFilterPopoverOpen(false);
+        } else if (quickPreviewId) {
+          setQuickPreviewId(null);
+          setSelectedSpotId(null);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pickingLocation]);
+  }, [
+    activeTab,
+    checkInTarget,
+    editorState.open,
+    accountModalOpen,
+    pickingLocation,
+    filterPopoverOpen,
+    quickPreviewId,
+  ]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -181,9 +343,22 @@ export function App() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
+  // Quota-safe community fetch + Firebase Auth + Redirect Result + Account-Scoped Tombstone Sync
   useEffect(() => {
-    const unsubCommunity = subscribeCommunitySpots((spots) => setCommunitySpots(spots));
+    let active = true;
+    fetchCommunitySpots().then((spots) => {
+      if (active) setCommunitySpots(spots);
+    });
+
+    consumeGoogleRedirectResult().then(({ error }) => {
+      if (active && error) {
+        setAuthError(t.toastGoogleFail(error));
+        setAccountModalOpen(true);
+      }
+    });
+
     const unsubAuth = subscribeFirebaseAuth(async (fbUser) => {
+      if (!active) return;
       if (fbUser) {
         const profile: UserProfile = {
           uid: fbUser.uid,
@@ -197,32 +372,68 @@ export function App() {
             new Date().toISOString().slice(0, 10),
         };
         setUser(profile);
+
+        // Load account-scoped cache immediately
+        const uidChecks = loadLocalCheckIns(fbUser.uid);
+        const uidMarks = loadLocalBookmarks(fbUser.uid);
+        const guestChecks = loadLocalCheckIns(null);
+        const guestMarks = loadLocalBookmarks(null);
+
+        // Only carry over guest records if this account has no local cache yet
+        const localChecks = uidChecks.length > 0 ? uidChecks : guestChecks;
+        const localMarks = uidMarks.length > 0 ? uidMarks : guestMarks;
+        const delChecks = loadDeletedCheckInIds(fbUser.uid);
+        const delMarks = loadDeletedBookmarkIds(fbUser.uid);
+
+        setCheckIns(localChecks);
+        setBookmarks(localMarks);
+
         try {
           const cloud = await fetchUserCloudData(fbUser.uid);
-          const localChecks = loadLocalCheckIns();
-          const cloudIds = new Set(cloud.checkIns.map((c) => c.id));
-          for (const lc of localChecks) {
-            if (!cloudIds.has(lc.id)) persistCheckIn(lc, profile).catch(() => {});
+          if (!active) return;
+          const merged = mergeCloudAndLocalData({
+            cloudCheckIns: cloud.checkIns,
+            localCheckIns: localChecks,
+            deletedCheckInIds: delChecks,
+            cloudBookmarks: cloud.bookmarks,
+            localBookmarks: localMarks,
+            deletedBookmarkIds: delMarks,
+          });
+
+          setCheckIns(merged.mergedCheckIns);
+          setBookmarks(merged.mergedBookmarks);
+          saveLocalCheckIns(merged.mergedCheckIns, fbUser.uid);
+          saveLocalBookmarks(merged.mergedBookmarks, fbUser.uid);
+
+          // Push missing local items & apply local deletions to cloud in background
+          for (const lc of merged.checkInsToPush) {
+            persistCheckIn(lc, profile).catch(() => {});
           }
-          const mergedMap = new Map<string, CheckInRecord>();
-          for (const c of localChecks) mergedMap.set(c.id, c);
-          for (const c of cloud.checkIns) mergedMap.set(c.id, c);
-          setCheckIns(
-            Array.from(mergedMap.values()).sort((a, b) => b.visitedAt.localeCompare(a.visitedAt))
-          );
-          setBookmarks(Array.from(new Set([...cloud.bookmarks, ...loadLocalBookmarks()])));
+          for (const delId of merged.checkInsToDeleteRemote) {
+            removeCheckIn(delId, profile).catch(() => {});
+          }
+          for (const bm of merged.bookmarksToPush) {
+            persistBookmarkToggle(bm, true, profile).catch(() => {});
+          }
+          for (const delBm of merged.bookmarksToDeleteRemote) {
+            persistBookmarkToggle(delBm, false, profile).catch(() => {});
+          }
         } catch {
-          // Offline fallback
+          // Offline fallback already loaded above
         }
       } else {
-        setUser(loadLocalDemoUser());
+        const demo = loadLocalDemoUser();
+        setUser(demo);
+        setCheckIns(loadLocalCheckIns(null));
+        setBookmarks(loadLocalBookmarks(null));
       }
     });
+
     return () => {
-      unsubCommunity();
+      active = false;
       unsubAuth();
     };
-  }, []);
+  }, [t]);
 
   const allSpots = useMemo(() => {
     if (communitySpots.length === 0) return baseSpots;
@@ -231,6 +442,19 @@ export function App() {
     for (const c of communitySpots) byId.set(c.id, c);
     return Array.from(byId.values());
   }, [baseSpots, communitySpots]);
+
+  // Precomputed lowercase search index for instant typing across 7,174+ spots
+  const searchIndex = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const spot of allSpots) {
+      const localizedPref = prefName(spot.prefecture);
+      map.set(
+        spot.id,
+        `${spot.nameZh} ${spot.nameJa} ${spot.prefecture} ${localizedPref} ${spot.area} ${spot.springDetail || ''} ${spot.nearestStation || ''}`.toLowerCase()
+      );
+    }
+    return map;
+  }, [allSpots, prefName]);
 
   // Support shareable ?spot=<id> deep-link on load
   useEffect(() => {
@@ -251,21 +475,21 @@ export function App() {
 
   const visitedSpotIds = useMemo(() => new Set(checkIns.map((c) => c.spotId)), [checkIns]);
   const bookmarkedSpotIds = useMemo(() => new Set(bookmarks), [bookmarks]);
+  const tripRouteSet = useMemo(() => new Set(tripRouteIds), [tripRouteIds]);
 
   const matchedHub = useMemo(() => {
-    const q = filters.query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     if (!q) return null;
     return FAMOUS_ONSEN_HUBS.find((h) => h.keys.some((k) => q.includes(k.toLowerCase()))) ?? null;
-  }, [filters.query]);
+  }, [deferredQuery]);
 
   const filteredSpots = useMemo(() => {
-    const q = filters.query.trim().toLowerCase();
-    const jstNow = filters.openNowOnly ? getJapanNow() : null;
+    const q = deferredQuery.trim().toLowerCase();
 
     return allSpots.filter((spot) => {
       if (activeTab === 'saved') return bookmarkedSpotIds.has(spot.id);
       if (filters.dayTripOnly && !spot.dayTripAvailable) return false;
-      if (filters.openNowOnly && jstNow) {
+      if (filters.openNowOnly) {
         const st = evaluateOpenStatus(spot.dayTripHours, spot.closedDays, jstNow).state;
         if (st !== 'open' && st !== 'closing_soon') return false;
       }
@@ -286,8 +510,7 @@ export function App() {
       if (filters.prefecture && spot.prefecture !== filters.prefecture) return false;
 
       if (q) {
-        const localizedPref = prefName(spot.prefecture);
-        const hay = `${spot.nameZh} ${spot.nameJa} ${spot.prefecture} ${localizedPref} ${spot.area} ${spot.springDetail || ''} ${spot.nearestStation || ''}`.toLowerCase();
+        const hay = searchIndex.get(spot.id) ?? '';
         if (hay.includes(q)) return true;
         if (
           matchedHub &&
@@ -299,11 +522,31 @@ export function App() {
       }
       return true;
     });
-  }, [allSpots, filters, activeTab, bookmarkedSpotIds, visitedSpotIds, matchedHub, prefName]);
+  }, [
+    allSpots,
+    filters.dayTripOnly,
+    filters.openNowOnly,
+    filters.categories,
+    filters.maxFee,
+    filters.springQuality,
+    filters.gensenOnly,
+    filters.rotenburoOnly,
+    filters.saunaOnly,
+    filters.tattooOkOnly,
+    filters.onlyVisited,
+    filters.prefecture,
+    deferredQuery,
+    activeTab,
+    bookmarkedSpotIds,
+    visitedSpotIds,
+    matchedHub,
+    searchIndex,
+    jstNow,
+  ]);
 
   const useViewportClip =
     activeTab === 'map' &&
-    filters.query.trim() === '' &&
+    deferredQuery.trim() === '' &&
     filters.prefecture === '' &&
     viewport !== null;
 
@@ -355,17 +598,26 @@ export function App() {
     return arr;
   }, [viewportFilteredSpots, sortMode, viewport, userCoords]);
 
-  const selectedSpot = useMemo(
-    () => allSpots.find((s) => s.id === selectedSpotId) ?? null,
-    [allSpots, selectedSpotId]
+  const spotLookup = useMemo(() => {
+    const map = new Map<string, OnsenSpot>();
+    for (const s of allSpots) map.set(s.id, s);
+    return map;
+  }, [allSpots]);
+
+  const selectedSpot = selectedSpotId ? spotLookup.get(selectedSpotId) ?? null : null;
+  const quickPreviewSpot = quickPreviewId ? spotLookup.get(quickPreviewId) ?? null : null;
+
+  const bookmarkedSpots = useMemo(
+    () => bookmarks.map((id) => spotLookup.get(id)).filter((s): s is OnsenSpot => Boolean(s)),
+    [bookmarks, spotLookup]
   );
 
-  const quickPreviewSpot = useMemo(
-    () => allSpots.find((s) => s.id === quickPreviewId) ?? null,
-    [allSpots, quickPreviewId]
+  const tripRouteSpots = useMemo(
+    () => tripRouteIds.map((id) => spotLookup.get(id)).filter((s): s is OnsenSpot => Boolean(s)),
+    [tripRouteIds, spotLookup]
   );
 
-  // Nearby day-use baths within 5 km of the currently selected spot (for bath-hopping!)
+  // Nearby day-use baths within 5 km of the currently selected spot
   const nearbySpots = useMemo(() => {
     if (!selectedSpot) return [];
     const results: { spot: OnsenSpot; distKm: number }[] = [];
@@ -396,7 +648,6 @@ export function App() {
     (filters.springQuality !== 'all' ? 1 : 0) +
     (filters.prefecture !== '' ? 1 : 0);
 
-  // Full open (from list, passport, nearby list, or quick preview "Details")
   const handleSelectSpotFull = useCallback((spot: OnsenSpot) => {
     setSelectedSpotId(spot.id);
     setQuickPreviewId(null);
@@ -406,24 +657,27 @@ export function App() {
     setFlyToTarget({ lat: spot.lat, lng: spot.lng, zoom: 14, ts: Date.now() });
   }, []);
 
-  // Smart map pin click: if drawer is hidden/collapsed, show compact Quick Preview Card so map stays 90% visible!
   const handleSelectSpotFromMap = useCallback(
     (spot: OnsenSpot) => {
       setFilterPopoverOpen(false);
-      const isMobile = window.innerWidth <= 840;
-      const drawerHidden = isMobile ? !mobileDrawerOpen : drawerCollapsed;
+      const drawerHidden = isMobileViewport ? !mobileDrawerOpen : drawerCollapsed;
       if (drawerHidden) {
         setQuickPreviewId(spot.id);
         setSelectedSpotId(spot.id);
-        setFlyToTarget({ lat: spot.lat, lng: spot.lng, zoom: Math.max(viewport?.zoom ?? 12, 13), ts: Date.now() });
+        setFlyToTarget({
+          lat: spot.lat,
+          lng: spot.lng,
+          zoom: Math.max(viewport?.zoom ?? 12, 13),
+          ts: Date.now(),
+        });
       } else {
         handleSelectSpotFull(spot);
       }
     },
-    [drawerCollapsed, mobileDrawerOpen, viewport?.zoom, handleSelectSpotFull]
+    [isMobileViewport, drawerCollapsed, mobileDrawerOpen, viewport?.zoom, handleSelectSpotFull]
   );
 
-  const toggleCategory = (cat: OnsenCategory) => {
+  const toggleCategory = useCallback((cat: OnsenCategory) => {
     setFilters((prev) => {
       const exists = prev.categories.includes(cat);
       return {
@@ -431,7 +685,34 @@ export function App() {
         categories: exists ? prev.categories.filter((c) => c !== cat) : [...prev.categories, cat],
       };
     });
-  };
+  }, []);
+
+  const handleRandomPick = useCallback(() => {
+    if (drawerSpots.length === 0) return;
+    const pool = drawerSpots.length > 1
+      ? drawerSpots.filter((s) => s.id !== selectedSpotId)
+      : drawerSpots;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    if (!picked) return;
+    handleSelectSpotFull(picked);
+    showToast(t.toastRandomPicked(spotTitle(picked)));
+  }, [drawerSpots, selectedSpotId, handleSelectSpotFull, showToast, t, spotTitle]);
+
+  const handleToggleTripSpot = useCallback(
+    (spot: OnsenSpot) => {
+      setTripRouteIds((prev) => {
+        if (prev.includes(spot.id)) {
+          return prev.filter((id) => id !== spot.id);
+        }
+        if (prev.length >= MAX_TRIP_STOPS) {
+          showToast(t.tripLimitToast);
+          return prev;
+        }
+        return [...prev, spot.id];
+      });
+    },
+    [showToast, t.tripLimitToast]
+  );
 
   const handleCopyShareLink = useCallback(
     async (spot: OnsenSpot) => {
@@ -472,43 +753,117 @@ export function App() {
     [user, t]
   );
 
+  // Optimistic Check-In Delete with 5-second Undo window!
   const handleDeleteCheckIn = useCallback(
     async (recordId: string) => {
+      const target = checkIns.find((c) => c.id === recordId);
+      if (!target) return;
+
+      const snapshotUser = user;
       setCheckIns((prev) => prev.filter((c) => c.id !== recordId));
-      await removeCheckIn(recordId, user);
-      showToast(t.toastRecordDeleted);
+
+      const timer = window.setTimeout(() => {
+        pendingDeleteTimersRef.current.delete(recordId);
+        removeCheckIn(recordId, snapshotUser).catch(() => {});
+      }, 5200);
+      pendingDeleteTimersRef.current.set(recordId, timer);
+
+      showToast(t.toastRecordDeleted, {
+        durationMs: 5000,
+        actionLabel: t.undoBtn,
+        onAction: () => {
+          const tmr = pendingDeleteTimersRef.current.get(recordId);
+          if (tmr !== undefined) {
+            window.clearTimeout(tmr);
+            pendingDeleteTimersRef.current.delete(recordId);
+          }
+          setCheckIns((prev) =>
+            prev.some((c) => c.id === target.id)
+              ? prev
+              : [target, ...prev].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt))
+          );
+          showToast(t.toastUndoRestored);
+        },
+      });
     },
-    [user, showToast, t]
+    [checkIns, user, showToast, t]
+  );
+
+  const handleImportBackup = useCallback(
+    async (payload: ParsedBackupPayload) => {
+      const existingCheckIds = new Set(checkIns.map((c) => c.id));
+      const newChecks = payload.checkIns.filter((c) => !existingCheckIds.has(c.id));
+      const existingMarks = new Set(bookmarks);
+      const newMarks = payload.bookmarks.filter((id) => !existingMarks.has(id));
+
+      if (newChecks.length > 0) {
+        const merged = [...newChecks, ...checkIns].sort((a, b) =>
+          b.visitedAt.localeCompare(a.visitedAt)
+        );
+        setCheckIns(merged);
+        for (const rec of newChecks) {
+          await persistCheckIn(rec, user).catch(() => {});
+        }
+      }
+
+      if (newMarks.length > 0) {
+        const mergedMarks = Array.from(new Set([...newMarks, ...bookmarks]));
+        setBookmarks(mergedMarks);
+        for (const bm of newMarks) {
+          await persistBookmarkToggle(bm, true, user).catch(() => {});
+        }
+      }
+
+      showToast(t.importSuccessToast(newChecks.length, newMarks.length));
+      return { addedChecks: newChecks.length, addedMarks: newMarks.length };
+    },
+    [checkIns, bookmarks, user, showToast, t]
   );
 
   const handleSaveSpot = useCallback(
     async (spot: OnsenSpot) => {
-      await saveCommunitySpot(spot, user);
+      const { savedSpot } = await saveCommunitySpot(spot, user);
       setCommunitySpots((prev) => {
-        const idx = prev.findIndex((s) => s.id === spot.id);
-        return idx >= 0 ? prev.map((s) => (s.id === spot.id ? spot : s)) : [spot, ...prev];
+        const idx = prev.findIndex((s) => s.id === savedSpot.id);
+        return idx >= 0
+          ? prev.map((s) => (s.id === savedSpot.id ? savedSpot : s))
+          : [savedSpot, ...prev];
       });
-      setSelectedSpotId(spot.id);
+      setSelectedSpotId(savedSpot.id);
       setQuickPreviewId(null);
       setDrawerCollapsed(false);
       setMobileDrawerOpen(true);
       setPickedCoords(null);
       setPickingLocation(false);
       setActiveTab('map');
-      setFlyToTarget({ lat: spot.lat, lng: spot.lng, zoom: 14, ts: Date.now() });
-      showToast(t.toastSpotSaved(spotTitle(spot)));
+      setFlyToTarget({ lat: savedSpot.lat, lng: savedSpot.lng, zoom: 14, ts: Date.now() });
+      showToast(t.toastSpotSaved(spotTitle(savedSpot)));
     },
     [user, showToast, t, spotTitle]
   );
 
-  const handleStartAddSpot = () => {
+  const handleReportStatus = useCallback(
+    async (spot: OnsenSpot, alert: SpotStatusAlert) => {
+      const { savedSpot } = await reportSpotStatus(spot, alert, user);
+      setCommunitySpots((prev) => {
+        const idx = prev.findIndex((s) => s.id === savedSpot.id);
+        return idx >= 0
+          ? prev.map((s) => (s.id === savedSpot.id ? savedSpot : s))
+          : [savedSpot, ...prev];
+      });
+      showToast(t.toastReportSaved);
+    },
+    [user, showToast, t.toastReportSaved]
+  );
+
+  const handleStartAddSpot = useCallback(() => {
     setActiveTab('map');
     setPickingLocation(true);
     setQuickPreviewId(null);
     setDrawerCollapsed(true);
     setMobileDrawerOpen(false);
     setFilterPopoverOpen(false);
-  };
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setAuthError(null);
@@ -522,9 +877,36 @@ export function App() {
     }
   };
 
-  const qpOpenInfo = quickPreviewSpot
-    ? evaluateOpenStatus(quickPreviewSpot.dayTripHours, quickPreviewSpot.closedDays)
-    : null;
+  const handleLocateError = useCallback(
+    (code: number) => {
+      if (code === 1) showToast(t.toastGpsDenied);
+      else if (code === 3) showToast(t.toastGpsTimeout);
+      else showToast(t.toastGpsUnavailable);
+    },
+    [showToast, t]
+  );
+
+  const handleMichiError = useCallback(() => {
+    showToast(t.toastMichiFailed);
+  }, [showToast, t.toastMichiFailed]);
+
+  // Native swipe-down gesture on mobile drawer grip bar
+  const handleGripTouchStart = (e: React.TouchEvent) => {
+    touchStartYRef.current = e.touches[0].clientY;
+    setDrawerDragOffset(0);
+  };
+  const handleGripTouchMove = (e: React.TouchEvent) => {
+    if (touchStartYRef.current === null) return;
+    const dy = Math.max(0, e.touches[0].clientY - touchStartYRef.current);
+    setDrawerDragOffset(dy);
+  };
+  const handleGripTouchEnd = () => {
+    if (drawerDragOffset > 72) {
+      setMobileDrawerOpen(false);
+    }
+    touchStartYRef.current = null;
+    setDrawerDragOffset(0);
+  };
 
   return (
     <div className="app-root">
@@ -536,6 +918,7 @@ export function App() {
         bookmarkedSpotIds={bookmarkedSpotIds}
         onSelectSpotFromMap={handleSelectSpotFromMap}
         onViewportChange={setViewport}
+        onMapBackgroundClick={() => setFilterPopoverOpen(false)}
         pickingLocation={pickingLocation}
         pickedCoords={pickedCoords}
         onPickLocation={(lat, lng) => {
@@ -552,19 +935,27 @@ export function App() {
           setSortMode('distance');
           showToast(t.toastLocated);
         }}
+        onLocateError={handleLocateError}
+        onMichiLoadError={handleMichiError}
         flyToTarget={flyToTarget}
         drawerCollapsed={drawerCollapsed}
+        isMobileViewport={isMobileViewport}
         viewportSpotCount={viewportFilteredSpots.length}
         totalFilteredCount={filteredSpots.length}
         totalAllCount={allSpots.length}
       />
 
-      {/* 2. Collapsible Left Drawer (Desktop) / Hideable Bottom Sheet (Mobile) */}
+      {/* 2. Collapsible Left Drawer (Desktop) / Swipe-Dismissible Bottom Sheet (Mobile) */}
       {activeTab !== 'passport' && (
         <aside
           className={`side-drawer ${drawerCollapsed ? 'collapsed' : ''} ${
             mobileDrawerOpen ? '' : 'mobile-closed'
           }`}
+          style={
+            isMobileViewport && mobileDrawerOpen && drawerDragOffset > 0
+              ? { transform: `translateY(${drawerDragOffset}px)`, transition: 'none' }
+              : undefined
+          }
           aria-label={t.appName}
         >
           <button
@@ -580,7 +971,12 @@ export function App() {
             {drawerCollapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
           </button>
 
-          <div className="mobile-drawer-grip">
+          <div
+            className="mobile-drawer-grip"
+            onTouchStart={handleGripTouchStart}
+            onTouchMove={handleGripTouchMove}
+            onTouchEnd={handleGripTouchEnd}
+          >
             <select
               className="drawer-mobile-lang"
               value={locale}
@@ -605,11 +1001,32 @@ export function App() {
             </button>
           </div>
 
+          {datasetFallback && (
+            <div className="dataset-fallback-bar" role="status">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <WifiOff size={12.5} />
+                <span>{t.offlineFallbackBanner(baseSpots.length)}</span>
+              </span>
+              <button
+                type="button"
+                className="dataset-retry-btn"
+                disabled={retryingDataset}
+                onClick={() => fetchFullDataset(true)}
+              >
+                <RefreshCw size={11.5} className={retryingDataset ? 'spin-icon' : ''} />
+                <span>{t.retryLoadBtn}</span>
+              </button>
+            </div>
+          )}
+
           {selectedSpot && !quickPreviewId ? (
             <OnsenDetail
               spot={selectedSpot}
+              jstNow={jstNow}
+              datasetGeneratedAt={datasetGeneratedAt}
               nearbySpots={nearbySpots}
               isBookmarked={bookmarkedSpotIds.has(selectedSpot.id)}
+              inTripRoute={tripRouteSet.has(selectedSpot.id)}
               spotCheckIns={selectedSpotCheckIns}
               userCoords={userCoords}
               onBack={() => setSelectedSpotId(null)}
@@ -619,8 +1036,10 @@ export function App() {
               }}
               onSelectSpot={handleSelectSpotFull}
               onToggleBookmark={handleToggleBookmark}
+              onToggleTripSpot={handleToggleTripSpot}
               onOpenCheckIn={(spot) => setCheckInTarget(spot)}
               onOpenEditSpot={(spot) => setEditorState({ open: true, mode: 'edit', spot })}
+              onReportStatus={handleReportStatus}
               onCopyShareLink={handleCopyShareLink}
             />
           ) : (
@@ -650,6 +1069,7 @@ export function App() {
                   <div className="search-field">
                     <Search size={14} className="search-field-icon" />
                     <input
+                      ref={searchInputRef}
                       type="text"
                       placeholder={t.searchPlaceholder}
                       value={filters.query}
@@ -699,7 +1119,9 @@ export function App() {
                 visitedSpotIds={visitedSpotIds}
                 bookmarkedSpotIds={bookmarkedSpotIds}
                 userCoords={userCoords}
+                jstNow={jstNow}
                 onSelectSpot={handleSelectSpotFull}
+                onRandomPick={activeTab === 'map' ? handleRandomPick : undefined}
                 emptyTitle={activeTab === 'saved' ? t.emptySavedTitle : undefined}
                 emptySub={activeTab === 'saved' ? t.emptySavedSub : undefined}
                 onResetFilters={
@@ -713,447 +1135,80 @@ export function App() {
 
       {/* 3. Floating Minimal Monochrome Map HUD */}
       {activeTab !== 'passport' && (
-        <div className={`map-hud-top ${drawerCollapsed ? 'drawer-collapsed' : ''}`}>
-          <div className="hud-left-cluster">
-            <button
-              type="button"
-              className="hud-pill mobile-search-chip"
-              onClick={() => {
-                setSelectedSpotId(null);
-                setQuickPreviewId(null);
-                setMobileDrawerOpen(true);
-              }}
-            >
-              <Search size={13} />
-              <span>{t.searchShort}</span>
-            </button>
-
-            {drawerCollapsed && (
-              <button
-                type="button"
-                className="collapsed-search-trigger"
-                onClick={() => {
-                  setDrawerCollapsed(false);
-                  setQuickPreviewId(null);
-                }}
-              >
-                <Search size={14} />
-                <span>{t.appName}</span>
-                <span className="tabular-nums" style={{ color: 'var(--ink-3)', fontWeight: 400 }}>
-                  {viewportFilteredSpots.length.toLocaleString('ja-JP')}
-                </span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              className={`hud-pill ${filters.dayTripOnly ? 'active' : ''}`}
-              onClick={() =>
-                setFilters((prev) => ({ ...prev, dayTripOnly: !prev.dayTripOnly }))
-              }
-            >
-              <span>{t.dayTripOnly}</span>
-            </button>
-
-            {/* yuru-to.net inspired live JST Open Now toggle */}
-            <button
-              type="button"
-              className={`hud-pill ${filters.openNowOnly ? 'active' : ''}`}
-              onClick={() =>
-                setFilters((prev) => ({ ...prev, openNowOnly: !prev.openNowOnly }))
-              }
-            >
-              <Clock size={12.5} />
-              <span>{t.openNowBtn}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`hud-pill ${activeAdvancedCount > 0 || filterPopoverOpen ? 'active' : ''}`}
-              onClick={() => setFilterPopoverOpen((v) => !v)}
-            >
-              <SlidersHorizontal size={13} />
-              <span>
-                {t.filterBtn}
-                {activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className={`hud-pill tabular-nums ${filters.maxFee === 500 ? 'active' : ''}`}
-              onClick={() =>
-                setFilters((prev) => ({
-                  ...prev,
-                  maxFee: prev.maxFee === 500 ? null : 500,
-                }))
-              }
-            >
-              <span>≤¥500</span>
-            </button>
-
-            {CATEGORY_LIST.filter((c) => !(c.id === 'ryokan_stay' && filters.dayTripOnly)).map(
-              (cat) => {
-                const active = filters.categories.includes(cat.id);
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    className={`hud-pill ${active ? 'active' : ''}`}
-                    onClick={() => toggleCategory(cat.id)}
-                  >
-                    <span className="hud-pill-dot" style={{ background: cat.color }} />
-                    <span>{t.categories[cat.id].short}</span>
-                  </button>
-                );
-              }
-            )}
-          </div>
-
-          {filterPopoverOpen && (
-            <div className="filter-popover">
-              <div>
-                <p className="pop-section-label">{t.feeLimitLabel}</p>
-                <div className="pop-chip-wrap">
-                  {[
-                    { label: t.feeAny, val: null },
-                    { label: t.feeFree, val: 0 },
-                    { label: '≤¥500', val: 500 },
-                    { label: '≤¥1000', val: 1000 },
-                  ].map((b) => (
-                    <button
-                      key={b.label}
-                      type="button"
-                      className={`clean-chip tabular-nums ${filters.maxFee === b.val ? 'active' : ''}`}
-                      onClick={() => setFilters({ ...filters, maxFee: b.val })}
-                    >
-                      {b.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="pop-section-label">{t.featuresLabel}</p>
-                <div className="pop-chip-wrap">
-                  <button
-                    type="button"
-                    className={`clean-chip ${filters.openNowOnly ? 'active' : ''}`}
-                    onClick={() => setFilters({ ...filters, openNowOnly: !filters.openNowOnly })}
-                  >
-                    {t.openNowBtn}
-                  </button>
-                  <button
-                    type="button"
-                    className={`clean-chip ${filters.gensenOnly ? 'active' : ''}`}
-                    onClick={() => setFilters({ ...filters, gensenOnly: !filters.gensenOnly })}
-                  >
-                    {t.gensenLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className={`clean-chip ${filters.rotenburoOnly ? 'active' : ''}`}
-                    onClick={() => setFilters({ ...filters, rotenburoOnly: !filters.rotenburoOnly })}
-                  >
-                    {t.rotenburoLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className={`clean-chip ${filters.saunaOnly ? 'active' : ''}`}
-                    onClick={() => setFilters({ ...filters, saunaOnly: !filters.saunaOnly })}
-                  >
-                    {t.saunaLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className={`clean-chip ${filters.tattooOkOnly ? 'active' : ''}`}
-                    onClick={() => setFilters({ ...filters, tattooOkOnly: !filters.tattooOkOnly })}
-                  >
-                    {t.tattooOkLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className={`clean-chip ${filters.onlyVisited ? 'active' : ''}`}
-                    onClick={() => setFilters({ ...filters, onlyVisited: !filters.onlyVisited })}
-                  >
-                    {t.visitedOnlyLabel}
-                  </button>
-                </div>
-              </div>
-
-              <div className="field-row-2 keep-2">
-                <div className="field-group">
-                  <label className="pop-section-label">{t.prefectureLabel}</label>
-                  <select
-                    className="field-select"
-                    style={{ padding: '5px 8px', fontSize: 12 }}
-                    value={filters.prefecture}
-                    onChange={(e) => {
-                      const p = e.target.value;
-                      setFilters({ ...filters, prefecture: p });
-                      const prefObj = PREFECTURES.find((x) => x.nameJa === p);
-                      if (prefObj) {
-                        setFlyToTarget({ lat: prefObj.lat, lng: prefObj.lng, zoom: 9, ts: Date.now() });
-                      }
-                    }}
-                  >
-                    <option value="">{t.allPrefectures}</option>
-                    {PREFECTURES.map((p) => (
-                      <option key={p.code} value={p.nameJa}>
-                        {prefName(p.nameJa)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="field-group">
-                  <label className="pop-section-label">{t.springQualityLabel}</label>
-                  <select
-                    className="field-select"
-                    style={{ padding: '5px 8px', fontSize: 12 }}
-                    value={filters.springQuality}
-                    onChange={(e) =>
-                      setFilters({
-                        ...filters,
-                        springQuality: e.target.value as SpringQuality | 'all',
-                      })
-                    }
-                  >
-                    <option value="all">{t.allSprings}</option>
-                    {SPRING_QUALITIES.filter((s) => s.id !== 'unknown').map((sq) => (
-                      <option key={sq.id} value={sq.id}>
-                        {t.springs[sq.id].name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <p className="pop-section-label">{t.quickRegionsLabel}</p>
-                <div className="pop-chip-wrap">
-                  {JAPAN_REGIONS_QUICK.map((r, i) => (
-                    <button
-                      key={r.name}
-                      type="button"
-                      className="clean-chip"
-                      onClick={() => {
-                        setFlyToTarget({ lat: r.lat, lng: r.lng, zoom: r.zoom, ts: Date.now() });
-                        setFilterPopoverOpen(false);
-                      }}
-                    >
-                      {t.regionsQuick[i] ?? r.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  paddingTop: 6,
-                  borderTop: '1px solid var(--line-1)',
-                }}
-              >
-                <button
-                  type="button"
-                  className="text-link-btn"
-                  onClick={() => setFilters(DEFAULT_FILTERS)}
-                >
-                  {t.resetAll}
-                </button>
-                <button
-                  type="button"
-                  className="clean-chip active"
-                  onClick={() => setFilterPopoverOpen(false)}
-                >
-                  {t.done}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Top-Right Desktop Actions + Language Selector */}
-          <div className="hud-right-cluster">
-            <select
-              className="lang-select-pill"
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as Locale)}
-              aria-label={t.languageLabel}
-            >
-              {LOCALE_OPTIONS.map((opt) => (
-                <option key={opt.code} value={opt.code}>
-                  {opt.short}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              className="hud-pill passport-pill"
-              onClick={() => {
-                setActiveTab('passport');
-                setFilterPopoverOpen(false);
-                setQuickPreviewId(null);
-              }}
-            >
-              <BookOpen size={14} />
-              <span>{t.passportBtn}</span>
-              {checkIns.length > 0 && <span className="hud-count-badge">{checkIns.length}</span>}
-            </button>
-
-            <button
-              type="button"
-              className={`hud-pill ${activeTab === 'saved' ? 'active' : ''}`}
-              onClick={() => {
-                const nextTab = activeTab === 'saved' ? 'map' : 'saved';
-                setActiveTab(nextTab);
-                setSelectedSpotId(null);
-                setQuickPreviewId(null);
-                setDrawerCollapsed(false);
-              }}
-            >
-              <Bookmark size={14} />
-              <span>{t.savedBtn}</span>
-              {bookmarks.length > 0 && <span className="hud-count-badge">{bookmarks.length}</span>}
-            </button>
-
-            <button
-              type="button"
-              className={`hud-pill ${pickingLocation ? 'active' : ''}`}
-              onClick={handleStartAddSpot}
-              title={t.addSpotBtn}
-            >
-              <Plus size={14} />
-              <span>{t.addSpotBtn}</span>
-            </button>
-
-            <button
-              type="button"
-              className="hud-avatar-btn"
-              onClick={() => setAccountModalOpen(true)}
-              title={user ? user.displayName : t.accountBtn}
-              aria-label={t.accountBtn}
-            >
-              {user?.photoURL ? (
-                <img src={user.photoURL} alt={user.displayName} />
-              ) : (
-                <User size={16} />
-              )}
-            </button>
-          </div>
-        </div>
+        <MapHudTop
+          drawerCollapsed={drawerCollapsed}
+          viewportSpotCount={viewportFilteredSpots.length}
+          filters={filters}
+          activeAdvancedCount={activeAdvancedCount}
+          filterPopoverOpen={filterPopoverOpen}
+          activeTab={activeTab}
+          pickingLocation={pickingLocation}
+          checkInsCount={checkIns.length}
+          bookmarksCount={bookmarks.length}
+          user={user}
+          onUpdateFilters={setFilters}
+          onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+          onToggleCategory={toggleCategory}
+          onToggleFilterPopover={() => setFilterPopoverOpen((v) => !v)}
+          onCloseFilterPopover={() => setFilterPopoverOpen(false)}
+          onOpenMobileSearch={() => {
+            setSelectedSpotId(null);
+            setQuickPreviewId(null);
+            setMobileDrawerOpen(true);
+            window.setTimeout(() => searchInputRef.current?.focus(), 80);
+          }}
+          onExpandDesktopDrawer={() => {
+            setDrawerCollapsed(false);
+            setQuickPreviewId(null);
+          }}
+          onJumpToCoords={(lat, lng, zoom) =>
+            setFlyToTarget({ lat, lng, zoom, ts: Date.now() })
+          }
+          onOpenPassport={() => {
+            setActiveTab('passport');
+            setFilterPopoverOpen(false);
+            setQuickPreviewId(null);
+          }}
+          onToggleSavedTab={() => {
+            const nextTab = activeTab === 'saved' ? 'map' : 'saved';
+            setActiveTab(nextTab);
+            setSelectedSpotId(null);
+            setQuickPreviewId(null);
+            setDrawerCollapsed(false);
+          }}
+          onStartAddSpot={handleStartAddSpot}
+          onOpenAccount={() => setAccountModalOpen(true)}
+        />
       )}
 
-      {/* yuru-to.net inspired Quick Map Preview Card (when browsing full-screen map!) */}
+      {/* Bath-Hopping Multi-Stop Route Strip (only shown when user adds stops) */}
+      {activeTab !== 'passport' && !pickingLocation && !quickPreviewSpot && (
+        <TripRouteBar
+          spots={tripRouteSpots}
+          drawerCollapsed={drawerCollapsed}
+          onRemoveSpot={(id) => setTripRouteIds((prev) => prev.filter((x) => x !== id))}
+          onClearAll={() => setTripRouteIds([])}
+          onSelectSpot={handleSelectSpotFull}
+        />
+      )}
+
+      {/* Quick Map Preview Card */}
       {activeTab !== 'passport' && quickPreviewSpot && !pickingLocation && (
-        <div className="quick-preview-card" role="region" aria-label={spotTitle(quickPreviewSpot)}>
-          <div className="qp-top">
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                <span
-                  className="onsen-cat-dot"
-                  style={{ background: CATEGORY_MAP[quickPreviewSpot.category].color }}
-                />
-                <span style={{ fontSize: 11.5, color: 'var(--ink-2)', fontWeight: 600 }}>
-                  {t.categories[quickPreviewSpot.category].short}
-                </span>
-                <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
-                  · {prefName(quickPreviewSpot.prefecture)}
-                </span>
-                {quickPreviewSpot.springQuality !== 'unknown' && (
-                  <span style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
-                    · {t.springs[quickPreviewSpot.springQuality].name}
-                  </span>
-                )}
-              </div>
-              <h3 className="qp-title">{spotTitle(quickPreviewSpot)}</h3>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-              <span className="onsen-row-fee">
-                {quickPreviewSpot.dayTripAvailable
-                  ? formatSpotFee(quickPreviewSpot.adultFee, quickPreviewSpot.feeNote)
-                  : t.stayOnly}
-              </span>
-              <button
-                type="button"
-                className="icon-ghost-btn"
-                onClick={() => {
-                  setQuickPreviewId(null);
-                  setSelectedSpotId(null);
-                }}
-                aria-label={t.closeLabel}
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </div>
-
-          <div className="qp-meta">
-            {qpOpenInfo && qpOpenInfo.state !== 'unknown' && (
-              <span
-                className={
-                  qpOpenInfo.state === 'open'
-                    ? 'open-status-open'
-                    : qpOpenInfo.state === 'closing_soon'
-                      ? 'open-status-soon'
-                      : 'open-status-closed'
-                }
-              >
-                {qpOpenInfo.state === 'open'
-                  ? t.statusOpen(qpOpenInfo.closesAt)
-                  : qpOpenInfo.state === 'closing_soon'
-                    ? t.statusClosingSoon(qpOpenInfo.minsLeft ?? 30)
-                    : t.statusClosed}
-              </span>
-            )}
-            {quickPreviewSpot.dayTripHours && (
-              <span className="tabular-nums" style={{ color: 'var(--ink-3)' }}>
-                {quickPreviewSpot.dayTripHours}
-              </span>
-            )}
-            {quickPreviewSpot.gensenKakenagashi && <span>· {t.gensenLabel}</span>}
-            {quickPreviewSpot.soapProvided === false && (
-              <span style={{ color: 'var(--accent)' }}>· {t.chkSoap}: {t.valBringOwn}</span>
-            )}
-          </div>
-
-          <div className="qp-actions">
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ height: 36, fontSize: 13 }}
-              onClick={() => handleSelectSpotFull(quickPreviewSpot)}
-            >
-              <span>{t.viewDetailsBtn}</span>
-            </button>
-            <button
-              type="button"
-              className="btn-vermilion"
-              style={{ height: 36, fontSize: 13 }}
-              onClick={() => setCheckInTarget(quickPreviewSpot)}
-            >
-              <Stamp size={14} />
-              <span>{t.quickCheckInBtn}</span>
-            </button>
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${quickPreviewSpot.lat},${quickPreviewSpot.lng}&travelmode=transit`}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-outline"
-              style={{ height: 36, fontSize: 13 }}
-              title={t.routeTransit}
-            >
-              <Navigation size={14} />
-              <span>{t.quickRouteBtn}</span>
-            </a>
-          </div>
-        </div>
+        <QuickPreviewCard
+          spot={quickPreviewSpot}
+          jstNow={jstNow}
+          inTripRoute={tripRouteSet.has(quickPreviewSpot.id)}
+          onClose={() => {
+            setQuickPreviewId(null);
+            setSelectedSpotId(null);
+          }}
+          onOpenDetails={handleSelectSpotFull}
+          onOpenCheckIn={(spot) => setCheckInTarget(spot)}
+          onToggleTripSpot={handleToggleTripSpot}
+        />
       )}
 
-      {/* Mobile Floating List Trigger when Bottom Sheet & Quick Preview are both closed */}
+      {/* Mobile Floating List Trigger */}
       {activeTab !== 'passport' && !mobileDrawerOpen && !quickPreviewSpot && !pickingLocation && (
         <button
           type="button"
@@ -1167,39 +1222,63 @@ export function App() {
         </button>
       )}
 
-      {toast && <div className="map-toast" role="status">{toast}</div>}
+      {/* Toast with Optional Undo / Reload Action */}
+      {toast && (
+        <div className="map-toast" role="status">
+          <span>{toast.msg}</span>
+          {toast.actionLabel && toast.onAction && (
+            <button
+              type="button"
+              className="map-toast-action"
+              onClick={() => {
+                const fn = toast.onAction;
+                setToast(null);
+                if (toastTimerRef.current !== null) {
+                  window.clearTimeout(toastTimerRef.current);
+                  toastTimerRef.current = null;
+                }
+                fn?.();
+              }}
+            >
+              {toast.actionLabel}
+            </button>
+          )}
+        </div>
+      )}
 
-      {/* 4. Onsen Passport */}
+      {/* 4. Lazy-Loaded Onsen Passport */}
       {activeTab === 'passport' && (
-        <OnsenPassport
-          user={user}
-          checkIns={checkIns}
-          onDeleteCheckIn={handleDeleteCheckIn}
-          onJumpToSpot={(spotId) => {
-            const target = allSpots.find((s) => s.id === spotId);
-            setActiveTab('map');
-            if (target) handleSelectSpotFull(target);
-          }}
-          onFilterByPrefecture={(pref) => {
-            setFilters({ ...DEFAULT_FILTERS, prefecture: pref });
-            setSelectedSpotId(null);
-            setQuickPreviewId(null);
-            setActiveTab('map');
-            setDrawerCollapsed(false);
-            const p = PREFECTURES.find((x) => x.nameJa === pref);
-            if (p) setFlyToTarget({ lat: p.lat, lng: p.lng, zoom: 9, ts: Date.now() });
-            showToast(t.toastFilteredPref(prefName(pref)));
-          }}
-          onFilterBySpring={(spring) => {
-            setFilters({ ...DEFAULT_FILTERS, springQuality: spring });
-            setSelectedSpotId(null);
-            setQuickPreviewId(null);
-            setActiveTab('map');
-            setDrawerCollapsed(false);
-          }}
-          onOpenAccount={() => setAccountModalOpen(true)}
-          onBackToMap={() => setActiveTab('map')}
-        />
+        <Suspense fallback={null}>
+          <OnsenPassport
+            user={user}
+            checkIns={checkIns}
+            onDeleteCheckIn={handleDeleteCheckIn}
+            onJumpToSpot={(spotId) => {
+              const target = spotLookup.get(spotId);
+              setActiveTab('map');
+              if (target) handleSelectSpotFull(target);
+            }}
+            onFilterByPrefecture={(pref) => {
+              setFilters({ ...DEFAULT_FILTERS, prefecture: pref });
+              setSelectedSpotId(null);
+              setQuickPreviewId(null);
+              setActiveTab('map');
+              setDrawerCollapsed(false);
+              const p = PREFECTURES.find((x) => x.nameJa === pref);
+              if (p) setFlyToTarget({ lat: p.lat, lng: p.lng, zoom: 9, ts: Date.now() });
+              showToast(t.toastFilteredPref(prefName(pref)));
+            }}
+            onFilterBySpring={(spring) => {
+              setFilters({ ...DEFAULT_FILTERS, springQuality: spring });
+              setSelectedSpotId(null);
+              setQuickPreviewId(null);
+              setActiveTab('map');
+              setDrawerCollapsed(false);
+            }}
+            onOpenAccount={() => setAccountModalOpen(true)}
+            onBackToMap={() => setActiveTab('map')}
+          />
+        </Suspense>
       )}
 
       {/* 5. Mobile Clean Bottom Tab Bar */}
@@ -1264,71 +1343,77 @@ export function App() {
         </button>
       </nav>
 
-      {/* Modals */}
-      {checkInTarget && (
-        <CheckInModal
-          spot={checkInTarget}
-          userCoords={userCoords}
-          onClose={() => setCheckInTarget(null)}
-          onSubmit={handleAddCheckIn}
-          onGoToPassport={() => {
-            setQuickPreviewId(null);
-            setActiveTab('passport');
-          }}
-        />
-      )}
+      {/* Lazy-Loaded Modals */}
+      <Suspense fallback={null}>
+        {checkInTarget && (
+          <CheckInModal
+            spot={checkInTarget}
+            userCoords={userCoords}
+            onClose={() => setCheckInTarget(null)}
+            onSubmit={handleAddCheckIn}
+            onGoToPassport={() => {
+              setQuickPreviewId(null);
+              setActiveTab('passport');
+            }}
+          />
+        )}
 
-      {editorState.open && (
-        <SpotEditorModal
-          mode={editorState.mode}
-          initialSpot={editorState.spot}
-          pickedCoords={pickedCoords}
-          userCoords={userCoords}
-          onStartPickOnMap={() => {
-            setEditorState((prev) => ({ ...prev, open: false }));
-            setPickingLocation(true);
-            setDrawerCollapsed(true);
-            setMobileDrawerOpen(false);
-          }}
-          onClose={() => {
-            setEditorState({ open: false, mode: 'create', spot: null });
-            setPickedCoords(null);
-          }}
-          onSave={handleSaveSpot}
-        />
-      )}
+        {editorState.open && (
+          <SpotEditorModal
+            mode={editorState.mode}
+            initialSpot={editorState.spot}
+            pickedCoords={pickedCoords}
+            userCoords={userCoords}
+            onStartPickOnMap={() => {
+              setEditorState((prev) => ({ ...prev, open: false }));
+              setPickingLocation(true);
+              setDrawerCollapsed(true);
+              setMobileDrawerOpen(false);
+            }}
+            onClose={() => {
+              setEditorState({ open: false, mode: 'create', spot: null });
+              setPickedCoords(null);
+            }}
+            onSave={handleSaveSpot}
+          />
+        )}
 
-      {accountModalOpen && (
-        <AccountModal
-          user={user}
-          checkIns={checkIns}
-          bookmarks={bookmarks}
-          firebaseReady={fbStatus.configured}
-          firebaseProjectId={fbStatus.projectId}
-          authError={authError}
-          canInstallPwa={Boolean(deferredPrompt)}
-          onInstallPwa={async () => {
-            if (!deferredPrompt) return;
-            await deferredPrompt.prompt();
-            setDeferredPrompt(null);
-          }}
-          onGoogleSignIn={handleGoogleSignIn}
-          onDemoSignIn={(name) => {
-            const p = createLocalDemoUser(name);
-            setUser(p);
-            setAccountModalOpen(false);
-            showToast(t.toastLocalIssued(p.displayName));
-          }}
-          onSignOut={async () => {
-            await signOutFirebase();
-            clearLocalDemoUser();
-            setUser(null);
-            showToast(t.toastSignedOut);
-          }}
-          onConfigSaved={() => window.location.reload()}
-          onClose={() => setAccountModalOpen(false)}
-        />
-      )}
+        {accountModalOpen && (
+          <AccountModal
+            user={user}
+            checkIns={checkIns}
+            bookmarks={bookmarks}
+            bookmarkedSpots={bookmarkedSpots}
+            firebaseReady={fbStatus.configured}
+            firebaseProjectId={fbStatus.projectId}
+            authError={authError}
+            canInstallPwa={Boolean(deferredPrompt)}
+            onInstallPwa={async () => {
+              if (!deferredPrompt) return;
+              await deferredPrompt.prompt();
+              setDeferredPrompt(null);
+            }}
+            onGoogleSignIn={handleGoogleSignIn}
+            onDemoSignIn={(name) => {
+              const p = createLocalDemoUser(name);
+              setUser(p);
+              setAccountModalOpen(false);
+              showToast(t.toastLocalIssued(p.displayName));
+            }}
+            onSignOut={async () => {
+              await signOutFirebase();
+              clearLocalDemoUser();
+              setUser(null);
+              setCheckIns(loadLocalCheckIns(null));
+              setBookmarks(loadLocalBookmarks(null));
+              showToast(t.toastSignedOut);
+            }}
+            onImportBackup={handleImportBackup}
+            onConfigSaved={() => window.location.reload()}
+            onClose={() => setAccountModalOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

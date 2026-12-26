@@ -9,10 +9,13 @@
 - **旅人共編機制**：可點擊地圖新增私房溫泉，或隨時補充任一溫泉的最新料金、泉質、洗髮精／毛巾／刺青規定。
 - **多語系＆全裝置 RWD**：支援繁體中文、日本語、English、한국어，並相容桌機、平板與手機 PWA 安裝。
 
-## 本機開發
+## 本機開發與驗證
 ```bash
 npm install
 npm run dev
+npm run validate-data   # 驗證全日本圖資完整性與四語系 key 對齊
+npm test                # 執行核心邏輯單元測試（Vitest）
+npm run build           # TypeScript 嚴格檢查＋生產環境 PWA 建置
 ```
 
 ## 相關文件

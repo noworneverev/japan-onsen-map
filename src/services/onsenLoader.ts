@@ -1,11 +1,17 @@
 import type { MichiNoEki, OnsenCategory, OnsenSpot, SpringQuality } from '../types/onsen';
 import { CURATED_ONSEN } from '../data/curatedOnsen';
 import { haversineKm } from '../data/japanMeta';
+import { sanitizeExternalUrl } from '../utils/url';
+
+export interface MichiLoadResult {
+  stations: MichiNoEki[];
+  failed: boolean;
+}
 
 let cachedMichiNoEki: MichiNoEki[] | null = null;
 
-export async function loadMichiNoEkiDataset(): Promise<MichiNoEki[]> {
-  if (cachedMichiNoEki) return cachedMichiNoEki;
+export async function loadMichiNoEkiDataset(): Promise<MichiLoadResult> {
+  if (cachedMichiNoEki) return { stations: cachedMichiNoEki, failed: false };
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}data/japan-michinoeki.json`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -17,11 +23,11 @@ export async function loadMichiNoEkiDataset(): Promise<MichiNoEki[]> {
       lat,
       lng,
       bathFlag,
-      website,
+      website: sanitizeExternalUrl(website) ?? '',
     }));
-    return cachedMichiNoEki;
+    return { stations: cachedMichiNoEki, failed: false };
   } catch {
-    return [];
+    return { stations: [], failed: true };
   }
 }
 
@@ -51,13 +57,20 @@ interface CompactDataset {
   ][];
 }
 
-let cachedDataset: OnsenSpot[] | null = null;
+export interface OnsenDatasetLoadResult {
+  spots: OnsenSpot[];
+  isFallback: boolean;
+  generatedAt: string | null;
+}
+
+let cachedDataset: OnsenDatasetLoadResult | null = null;
 
 /**
- * Loads the complete 7,200+ All-Japan Onsen dataset from /data/japan-onsen.json
+ * Loads the complete 7,174+ All-Japan Onsen dataset from /data/japan-onsen.json
  * and merges our deeply curated 47-prefecture editorial guide cleanly on top.
+ * Returns `isFallback: true` if offline/network error occurs so the UI can show a retry bar.
  */
-export async function loadJapanOnsenDataset(): Promise<OnsenSpot[]> {
+export async function loadJapanOnsenDataset(): Promise<OnsenDatasetLoadResult> {
   if (cachedDataset) return cachedDataset;
 
   try {
@@ -95,7 +108,7 @@ export async function loadJapanOnsenDataset(): Promise<OnsenSpot[]> {
         wiki,
       ] = row;
 
-      // Skip OSM/Wikidata spot if it overlaps within 150m of a curated editorial entry
+      // Skip OSM/Wikidata spot if it overlaps within 140m of a curated editorial entry
       const gx = Math.floor(lng / 0.01);
       const gy = Math.floor(lat / 0.01);
       let overlapsCurated = false;
@@ -137,8 +150,8 @@ export async function loadJapanOnsenDataset(): Promise<OnsenSpot[]> {
         towelPolicy: 'unknown',
         tattooPolicy: (flags & 32) !== 0 ? 'ok' : 'unknown',
         dayTripHours: hours || undefined,
-        website: website || undefined,
-        wikipedia: wiki || undefined,
+        website: sanitizeExternalUrl(website) ?? undefined,
+        wikipedia: sanitizeExternalUrl(wiki) ?? undefined,
         summary: isWikidata
           ? '收錄自日本開放地理資料與維基數據的溫泉設施。歡迎造訪後補充實際入浴料、泉質與備品情報。'
           : '收錄自 OpenStreetMap 全日本溫泉圖資。歡迎實際泡湯後點擊「補充資料」，分享最新料金、泉質與備品資訊。',
@@ -146,10 +159,18 @@ export async function loadJapanOnsenDataset(): Promise<OnsenSpot[]> {
       });
     }
 
-    cachedDataset = result;
-    return result;
+    cachedDataset = {
+      spots: result,
+      isFallback: false,
+      generatedAt: data.generatedAt || null,
+    };
+    return cachedDataset;
   } catch (err) {
     console.warn('Failed to load full dataset, falling back to curated:', err);
-    return CURATED_ONSEN;
+    return {
+      spots: CURATED_ONSEN,
+      isFallback: true,
+      generatedAt: null,
+    };
   }
 }

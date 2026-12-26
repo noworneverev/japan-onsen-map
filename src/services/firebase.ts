@@ -1,6 +1,7 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
@@ -61,18 +62,27 @@ export function getFirebaseConfig(): FirebaseConfigShape | null {
       }
     }
   } catch {
-    // Ignore invalid JSON
+    // Ignore invalid JSON or restricted storage
   }
 
   return DEFAULT_PUBLIC_FIREBASE_CONFIG;
 }
 
-export function saveRuntimeFirebaseConfig(config: FirebaseConfigShape): void {
-  localStorage.setItem(RUNTIME_CONFIG_KEY, JSON.stringify(config));
+export function saveRuntimeFirebaseConfig(config: FirebaseConfigShape): boolean {
+  try {
+    localStorage.setItem(RUNTIME_CONFIG_KEY, JSON.stringify(config));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function clearRuntimeFirebaseConfig(): void {
-  localStorage.removeItem(RUNTIME_CONFIG_KEY);
+  try {
+    localStorage.removeItem(RUNTIME_CONFIG_KEY);
+  } catch {
+    // Ignore restricted storage
+  }
 }
 
 let appInstance: FirebaseApp | null = null;
@@ -125,6 +135,25 @@ export async function signInWithGoogleFirebase(): Promise<User | null> {
       return null;
     }
     throw err;
+  }
+}
+
+/**
+ * Consumes pending Google redirect sign-in results on mobile/iOS PWA standalone mode
+ * so auth errors are never silently swallowed.
+ */
+export async function consumeGoogleRedirectResult(): Promise<{
+  user: User | null;
+  error: string | null;
+}> {
+  const { configured, auth } = initFirebaseIfConfigured();
+  if (!configured || !auth) return { user: null, error: null };
+  try {
+    const res = await getRedirectResult(auth);
+    return { user: res?.user ?? null, error: null };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { user: null, error: msg };
   }
 }
 

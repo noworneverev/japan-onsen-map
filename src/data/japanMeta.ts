@@ -291,7 +291,7 @@ export interface OnsenRank {
 }
 
 // Inspired by 別府八湯温泉道 (Onsen-do Dan ranking system)
-export const ONSEN_RANKS: OnsenRank[] = [
+const ONSEN_RANKS: OnsenRank[] = [
   { level: 0, title: '湯見習', subtitle: '初入湯道', minUniqueSpots: 0, badgeColor: '#7C7468' },
   { level: 1, title: '湯道・初段', subtitle: '一湯入魂', minUniqueSpots: 1, badgeColor: '#3A6B4C' },
   { level: 2, title: '湯道・二段', subtitle: '日歸行者', minUniqueSpots: 4, badgeColor: '#274A68' },
@@ -313,21 +313,6 @@ export function getOnsenRank(uniqueSpotCount: number): { current: OnsenRank; nex
   }
   return { current, next };
 }
-
-export const CHECKIN_PRESET_TAGS = [
-  '源泉掛流很過癮',
-  'CP值超高',
-  '露天視野絕佳',
-  '在地人情味',
-  '泉質滑嫩美肌',
-  '水溫偏燙注意',
-  '備品需自備',
-  '車站步行可達',
-  '泡完喝冰牛奶',
-  '桑拿水風呂優秀',
-  '安靜不擁擠',
-  '還會再回訪',
-];
 
 export const JAPAN_REGIONS_QUICK = [
   { name: '全日本', lat: 36.2, lng: 138.2, zoom: 6 },
@@ -389,12 +374,6 @@ export const FAMOUS_ONSEN_HUBS: { keys: string[]; lat: number; lng: number; radi
   { keys: ['京都', 'kyoto'], lat: 35.0116, lng: 135.7681, radiusKm: 15 },
   { keys: ['福岡', '博多', 'fukuoka'], lat: 33.5904, lng: 130.4017, radiusKm: 16 },
 ];
-
-export function formatFee(fee: number | null, feeNote?: string): string {
-  if (fee === null || fee === undefined) return '料金待補充';
-  if (fee === 0) return feeNote ? '免費（寸志）' : '免費';
-  return `¥${fee.toLocaleString('ja-JP')}`;
-}
 
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;

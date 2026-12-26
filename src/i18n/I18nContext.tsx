@@ -1,13 +1,21 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { LOCALE_OPTIONS, MESSAGES, type Locale, type Messages } from './messages';
+import {
+  LOCALE_OPTIONS,
+  getCachedMessages,
+  getDefaultMessages,
+  loadLocaleMessages,
+  type Locale,
+  type Messages,
+} from './messages';
 import type { OnsenSpot } from '../types/onsen';
 
 const LS_LOCALE_KEY = 'yucho_locale_v1';
+const VALID_LOCALES = new Set<string>(LOCALE_OPTIONS.map((o) => o.code));
 
 function detectInitialLocale(): Locale {
   try {
-    const saved = localStorage.getItem(LS_LOCALE_KEY) as Locale | null;
-    if (saved && saved in MESSAGES) return saved;
+    const saved = localStorage.getItem(LS_LOCALE_KEY);
+    if (saved && VALID_LOCALES.has(saved)) return saved as Locale;
   } catch {
     // Ignore storage errors
   }
@@ -34,6 +42,24 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [locale, setLocaleState] = useState<Locale>(detectInitialLocale);
+  const [messages, setMessages] = useState<Messages>(
+    () => getCachedMessages(detectInitialLocale()) ?? getDefaultMessages()
+  );
+
+  useEffect(() => {
+    let active = true;
+    const cached = getCachedMessages(locale);
+    if (cached) {
+      setMessages(cached);
+    } else {
+      loadLocaleMessages(locale).then((loaded) => {
+        if (active) setMessages(loaded);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [locale]);
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);
@@ -44,54 +70,50 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const t = MESSAGES[locale];
-
   useEffect(() => {
     const meta = LOCALE_OPTIONS.find((l) => l.code === locale);
     document.documentElement.lang = meta?.htmlLang || 'zh-Hant';
-    document.title = t.appFullTitle;
-  }, [locale, t.appFullTitle]);
+    document.title = messages.appFullTitle;
+  }, [locale, messages.appFullTitle]);
 
   const value = useMemo<I18nContextValue>(
     () => ({
       locale,
       setLocale,
-      t,
+      t: messages,
       spotTitle: (spot: OnsenSpot) => {
         if (locale === 'ja') return spot.nameJa;
         if (locale === 'zh-Hant') return spot.nameZh || spot.nameJa;
-        // For EN/KO, show Japanese name cleanly (canonical Japanese bathhouse name)
         return spot.nameJa;
       },
       spotSubtitle: (spot: OnsenSpot) => {
-        const pref = t.prefectures[spot.prefecture]?.name ?? spot.prefecture;
+        const pref = messages.prefectures[spot.prefecture]?.name ?? spot.prefecture;
         if (locale === 'zh-Hant' && spot.nameJa && spot.nameJa !== spot.nameZh) {
           return `${spot.nameJa} · ${pref}${spot.area && spot.area !== spot.prefecture ? ` ${spot.area}` : ''}`;
         }
         return `${pref}${spot.area && spot.area !== spot.prefecture ? ` ${spot.area}` : ''}`;
       },
-      prefName: (prefJa: string) => t.prefectures[prefJa]?.name ?? prefJa,
+      prefName: (prefJa: string) => messages.prefectures[prefJa]?.name ?? prefJa,
       prefShort: (prefJa: string) =>
-        t.prefectures[prefJa]?.short ?? prefJa.replace(/[都道府県]$/, '').slice(0, 2),
+        messages.prefectures[prefJa]?.short ?? prefJa.replace(/[都道府県]$/, '').slice(0, 2),
       formatSpotFee: (fee: number | null, feeNote?: string) => {
-        if (fee === null || fee === undefined) return t.tbd;
-        if (fee === 0) return feeNote ? t.freeDonationLabel : t.freeLabel;
+        if (fee === null || fee === undefined) return messages.tbd;
+        if (fee === 0) return feeNote ? messages.freeDonationLabel : messages.freeLabel;
         return `¥${fee.toLocaleString('ja-JP')}`;
       },
       spotSummary: (spot: OnsenSpot) => {
-        if (spot.source === 'osm' && !spot.supplemented) return t.osmDefaultSummary;
-        if (spot.source === 'wikidata' && !spot.supplemented) return t.wikidataDefaultSummary;
-        if (spot.source === 'community' && !spot.summary) return t.communityDefaultSummary;
+        if (spot.source === 'osm' && !spot.supplemented) return messages.osmDefaultSummary;
+        if (spot.source === 'wikidata' && !spot.supplemented) return messages.wikidataDefaultSummary;
+        if (spot.source === 'community' && !spot.summary) return messages.communityDefaultSummary;
         if (locale === 'zh-Hant') return spot.summary;
-        // Generate natural localized editorial overview for curated spots in ja / en / ko
-        const pref = t.prefectures[spot.prefecture]?.name ?? spot.prefecture;
-        const cat = t.categories[spot.category].label;
-        const spr = spot.springQuality !== 'unknown' ? t.springs[spot.springQuality].name : '';
+        const pref = messages.prefectures[spot.prefecture]?.name ?? spot.prefecture;
+        const cat = messages.categories[spot.category].label;
+        const spr = spot.springQuality !== 'unknown' ? messages.springs[spot.springQuality].name : '';
         const traits = [
-          spot.gensenKakenagashi ? t.gensenLabel : '',
-          spot.rotenburo ? t.rotenburoLabel : '',
-          spot.sauna ? t.saunaLabel : '',
-          spot.tattooPolicy === 'ok' ? t.tattooOkLabel : '',
+          spot.gensenKakenagashi ? messages.gensenLabel : '',
+          spot.rotenburo ? messages.rotenburoLabel : '',
+          spot.sauna ? messages.saunaLabel : '',
+          spot.tattooPolicy === 'ok' ? messages.tattooOkLabel : '',
         ].filter(Boolean);
         if (locale === 'ja') {
           return `${pref}（${spot.area}）の${cat}。${spr ? `泉質は${spr}。` : ''}${
@@ -108,7 +130,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }${traits.length > 0 ? ` Highlights: ${traits.join(', ')}.` : ''}`;
       },
     }),
-    [locale, t]
+    [locale, messages]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

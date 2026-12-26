@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { Dices } from 'lucide-react';
 import type { OnsenSpot } from '../types/onsen';
 import { CATEGORY_MAP, haversineKm } from '../data/japanMeta';
-import { evaluateOpenStatus, getJapanNow } from '../utils/openHours';
+import { evaluateOpenStatus, type JapanNow } from '../utils/openHours';
 import { useI18n } from '../i18n/I18nContext';
 
 export type SortMode = 'recommended' | 'center' | 'fee' | 'distance';
@@ -16,7 +17,9 @@ interface SidebarListProps {
   visitedSpotIds: Set<string>;
   bookmarkedSpotIds: Set<string>;
   userCoords: { lat: number; lng: number } | null;
+  jstNow: JapanNow;
   onSelectSpot: (spot: OnsenSpot) => void;
+  onRandomPick?: () => void;
   emptyTitle?: string;
   emptySub?: string;
   onResetFilters?: () => void;
@@ -34,7 +37,9 @@ export const SidebarList: React.FC<SidebarListProps> = ({
   visitedSpotIds,
   bookmarkedSpotIds,
   userCoords,
+  jstNow,
   onSelectSpot,
+  onRandomPick,
   emptyTitle,
   emptySub,
   onResetFilters,
@@ -48,7 +53,6 @@ export const SidebarList: React.FC<SidebarListProps> = ({
 
   const displayed = spots.slice(0, visibleLimit);
   const remaining = Math.max(0, spots.length - visibleLimit);
-  const jstNow = getJapanNow();
 
   return (
     <>
@@ -59,17 +63,30 @@ export const SidebarList: React.FC<SidebarListProps> = ({
             : t.globalListCount(totalMatchedCount.toLocaleString('ja-JP'))}
         </span>
 
-        <select
-          className="sort-select"
-          value={sortMode}
-          onChange={(e) => onChangeSortMode(e.target.value as SortMode)}
-          aria-label={t.sortRecommended}
-        >
-          <option value="recommended">{t.sortRecommended}</option>
-          <option value="center">{t.sortCenter}</option>
-          <option value="fee">{t.sortFee}</option>
-          {userCoords && <option value="distance">{t.sortDistance}</option>}
-        </select>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {onRandomPick && spots.length > 1 && (
+            <button
+              type="button"
+              className="list-random-btn"
+              onClick={onRandomPick}
+              title={t.randomPickBtn}
+            >
+              <Dices size={12.5} />
+              <span>{t.randomPickBtn}</span>
+            </button>
+          )}
+          <select
+            className="sort-select"
+            value={sortMode}
+            onChange={(e) => onChangeSortMode(e.target.value as SortMode)}
+            aria-label={t.sortRecommended}
+          >
+            <option value="recommended">{t.sortRecommended}</option>
+            <option value="center">{t.sortCenter}</option>
+            <option value="fee">{t.sortFee}</option>
+            {userCoords && <option value="distance">{t.sortDistance}</option>}
+          </select>
+        </div>
       </div>
 
       <div className="drawer-scroll">

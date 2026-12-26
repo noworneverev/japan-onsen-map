@@ -136,6 +136,14 @@ const NOISE_SPA_RE =
 
 const CLOSED_RE = /廃業|閉店|閉館|閉鎖|跡地|解体済|営業終了|休止中|休業中/;
 
+function cleanUrl(raw) {
+  const first = (raw || '').trim().split(/[\s,;]+/)[0] || '';
+  if (!first) return '';
+  if (/^https?:\/\/[^\s]+$/i.test(first)) return first.slice(0, 140);
+  if (/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(\/[^\s]*)?$/i.test(first)) return `https://${first}`.slice(0, 140);
+  return '';
+}
+
 function cleanDisplayName(raw) {
   return raw
     .replace(/\s*[;；]\s*/g, ' ')
@@ -444,8 +452,8 @@ function main() {
       spring,
       flags,
       hours: (tags.opening_hours || '').trim().slice(0, 64),
-      website: website.slice(0, 140),
-      wiki: wiki.slice(0, 140),
+      website: cleanUrl(website),
+      wiki: cleanUrl(wiki),
       norm: nn,
     };
 
@@ -497,8 +505,8 @@ function main() {
         spring: inferSpring({}, w.ja),
         flags: 128 | (cat === 'noten' || cat === 'ashiyu' ? 2 : 0),
         hours: '',
-        website: (w.website || '').slice(0, 140),
-        wiki: (w.wiki || '').slice(0, 140),
+        website: cleanUrl(w.website),
+        wiki: cleanUrl(w.wiki),
         norm: w.norm,
       };
       const bk = `${gx},${gy}`;

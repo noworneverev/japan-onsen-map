@@ -8,6 +8,7 @@ import type {
   WaterTempFeel,
 } from '../types/onsen';
 import { SPRING_MAP, haversineKm } from '../data/japanMeta';
+import { formatLocalDate } from '../utils/url';
 import { useI18n } from '../i18n/I18nContext';
 import { HankoStamp } from './HankoStamp';
 
@@ -31,7 +32,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({
   onGoToPassport,
 }) => {
   const { t, spotTitle, prefName } = useI18n();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatLocalDate();
   const [visitedAt, setVisitedAt] = useState(today);
   const [feePaid, setFeePaid] = useState(
     spot.adultFee !== null && spot.adultFee !== undefined ? String(spot.adultFee) : ''
@@ -63,6 +64,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     const seed = Math.floor(Date.now() % 100000);
     const parsedFee = feePaid.trim() === '' ? spot.adultFee : Number(feePaid);

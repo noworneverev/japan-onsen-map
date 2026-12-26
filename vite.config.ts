@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: '湯帳 YUCHŌ — 日本溫泉地圖・湯巡手帖',
@@ -50,12 +50,13 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/cyberjapandata\.gsi\.go\.jp\/xyz\/.*/i,
-            handler: 'CacheFirst',
+            handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'gsi-map-tiles',
               expiration: {
                 maxEntries: 600,
-                maxAgeSeconds: 60 * 60 * 24 * 30
+                maxAgeSeconds: 60 * 60 * 24 * 14,
+                purgeOnQuotaError: true
               },
               cacheableResponse: {
                 statuses: [0, 200]
@@ -64,12 +65,13 @@ export default defineConfig({
           },
           {
             urlPattern: /^https:\/\/tile\.openstreetmap\.jp\/.*/i,
-            handler: 'CacheFirst',
+            handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'osm-jp-tiles',
               expiration: {
                 maxEntries: 500,
-                maxAgeSeconds: 60 * 60 * 24 * 14
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+                purgeOnQuotaError: true
               },
               cacheableResponse: {
                 statuses: [0, 200]
@@ -83,7 +85,8 @@ export default defineConfig({
               cacheName: 'google-fonts',
               expiration: {
                 maxEntries: 30,
-                maxAgeSeconds: 60 * 60 * 24 * 365
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+                purgeOnQuotaError: true
               },
               cacheableResponse: {
                 statuses: [0, 200]
@@ -93,7 +96,7 @@ export default defineConfig({
         ]
       },
       devOptions: {
-        enabled: true
+        enabled: process.env.VITE_PWA_DEV === 'true'
       }
     })
   ],

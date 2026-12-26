@@ -1,60 +1,76 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Bookmark,
   BookOpen,
   Car,
   ExternalLink,
   Eye,
+  Flag,
   Footprints,
   Link2,
   Navigation,
   PencilLine,
+  Route,
   Stamp,
   TrainFront,
   X,
 } from 'lucide-react';
-import type { CheckInRecord, OnsenSpot } from '../types/onsen';
+import type { CheckInRecord, OnsenSpot, SpotStatusAlert } from '../types/onsen';
 import { CATEGORY_MAP, haversineKm } from '../data/japanMeta';
-import { evaluateOpenStatus, getJapanNow } from '../utils/openHours';
+import { evaluateOpenStatus, type JapanNow } from '../utils/openHours';
+import { sanitizeExternalUrl } from '../utils/url';
 import { useI18n } from '../i18n/I18nContext';
 import { HankoStamp } from './HankoStamp';
 
 interface OnsenDetailProps {
   spot: OnsenSpot;
+  jstNow: JapanNow;
+  datasetGeneratedAt: string | null;
   nearbySpots: { spot: OnsenSpot; distKm: number }[];
   isBookmarked: boolean;
+  inTripRoute: boolean;
   spotCheckIns: CheckInRecord[];
   userCoords: { lat: number; lng: number } | null;
   onBack: () => void;
   onCloseDrawer?: () => void;
   onSelectSpot: (spot: OnsenSpot) => void;
   onToggleBookmark: (spotId: string) => void;
+  onToggleTripSpot: (spot: OnsenSpot) => void;
   onOpenCheckIn: (spot: OnsenSpot) => void;
   onOpenEditSpot: (spot: OnsenSpot) => void;
+  onReportStatus: (spot: OnsenSpot, alert: SpotStatusAlert) => Promise<void>;
   onCopyShareLink: (spot: OnsenSpot) => void;
 }
 
 export const OnsenDetail: React.FC<OnsenDetailProps> = ({
   spot,
+  jstNow,
+  datasetGeneratedAt,
   nearbySpots,
   isBookmarked,
+  inTripRoute,
   spotCheckIns,
   userCoords,
   onBack,
   onCloseDrawer,
   onSelectSpot,
   onToggleBookmark,
+  onToggleTripSpot,
   onOpenCheckIn,
   onOpenEditSpot,
+  onReportStatus,
   onCopyShareLink,
 }) => {
-  const { t, locale, spotTitle, spotSubtitle, formatSpotFee, spotSummary } = useI18n();
+  const { t, spotTitle, spotSubtitle, formatSpotFee, spotSummary } = useI18n();
+  const [reportMenuOpen, setReportMenuOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
+
   const cat = CATEGORY_MAP[spot.category];
   const catL = t.categories[spot.category];
   const springL = t.springs[spot.springQuality];
 
-  const jstNow = getJapanNow();
   const openInfo = evaluateOpenStatus(spot.dayTripHours, spot.closedDays, jstNow);
 
   const distKm = userCoords
@@ -70,6 +86,9 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
   const walkUrl = `https://www.google.com/maps/dir/?api=1&destination=${destParam}&travelmode=walking`;
   const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${destParam}`;
 
+  const safeWebsite = sanitizeExternalUrl(spot.website);
+  const safeWikipedia = sanitizeExternalUrl(spot.wikipedia);
+
   const towelKey = spot.towelPolicy ?? 'unknown';
   const tattooKey = spot.tattooPolicy ?? 'unknown';
 
@@ -83,6 +102,29 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
           : spot.source === 'wikidata'
             ? t.sourceWikidata
             : t.sourceOsm;
+
+  const freshnessDate = spot.updatedAt
+    ? spot.updatedAt.slice(0, 7)
+    : datasetGeneratedAt
+      ? datasetGeneratedAt.slice(0, 7)
+      : null;
+
+  const alertTextMap: Record<SpotStatusAlert, string> = {
+    price_changed: t.reportPriceChanged,
+    no_day_trip: t.reportNoDayTrip,
+    closed_suspected: t.reportClosedSuspected,
+  };
+
+  const handleQuickReport = async (alert: SpotStatusAlert) => {
+    if (reporting) return;
+    setReporting(true);
+    try {
+      await onReportStatus(spot, alert);
+      setReportMenuOpen(false);
+    } finally {
+      setReporting(false);
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -125,7 +167,9 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
               · {spot.dayTripAvailable ? t.dayTripOk : t.stayOnly}
             </span>
           </span>
-          <span style={{ fontSize: 11, color: 'var(--ink-3)' }}>{sourceLabel}</span>
+          <span className="tabular-nums" style={{ fontSize: 11, color: 'var(--ink-3)' }}>
+            {freshnessDate ? t.dataUpdatedLabel(sourceLabel, freshnessDate) : sourceLabel}
+          </span>
         </div>
 
         <h1 className="detail-h1">{spotTitle(spot)}</h1>
@@ -138,6 +182,16 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
             </span>
           )}
         </p>
+
+        {/* Traveler-reported status alert banner */}
+        {spot.statusAlert && (
+          <div className="status-alert-banner" role="status">
+            <AlertTriangle size={13.5} style={{ flexShrink: 0 }} />
+            <span>
+              {t.statusAlertBanner(alertTextMap[spot.statusAlert], spot.statusReportedAt)}
+            </span>
+          </div>
+        )}
 
         {/* Primary Action Row */}
         <div className="detail-cta-row">
@@ -169,7 +223,7 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
           </button>
         </div>
 
-        {/* yuru-to.net inspired Multi-Mode Access & Street View Strip */}
+        {/* Multi-Mode Access, Street View & Bath-Hop Route Strip */}
         <div className="access-bar">
           <a href={transitUrl} target="_blank" rel="noreferrer" className="text-link-btn">
             <TrainFront size={12.5} />
@@ -187,6 +241,14 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
             <Eye size={12.5} />
             <span>{t.streetViewBtn}</span>
           </a>
+          <button
+            type="button"
+            className={`text-link-btn ${inTripRoute ? 'active-ink' : ''}`}
+            onClick={() => onToggleTripSpot(spot)}
+          >
+            <Route size={12.5} />
+            <span>{inTripRoute ? t.tripAddedBtn : t.tripAddBtn}</span>
+          </button>
         </div>
 
         {/* 3-Column Spec Summary */}
@@ -340,7 +402,7 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
 
         <p className="editorial-prose">{spotSummary(spot)}</p>
 
-        {spot.batherTips && locale === 'zh-Hant' && (
+        {spot.batherTips && (
           <div className="editorial-tip">
             <strong>{t.batherTipHeading}</strong>
             {spot.batherTips}
@@ -410,22 +472,22 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
           </div>
         )}
 
-        {/* External Links & Supplement */}
+        {/* External Links, Supplement & 1-Click Status Report */}
         <div className="detail-links-row">
           <a href={googlePlaceUrl} target="_blank" rel="noreferrer" className="text-link-btn">
             <Navigation size={12.5} />
             <span>{t.googleMapsFull}</span>
           </a>
 
-          {spot.website && (
-            <a href={spot.website} target="_blank" rel="noreferrer" className="text-link-btn">
+          {safeWebsite && (
+            <a href={safeWebsite} target="_blank" rel="noreferrer" className="text-link-btn">
               <ExternalLink size={12.5} />
               <span>{t.officialSite}</span>
             </a>
           )}
 
-          {spot.wikipedia && (
-            <a href={spot.wikipedia} target="_blank" rel="noreferrer" className="text-link-btn">
+          {safeWikipedia && (
+            <a href={safeWikipedia} target="_blank" rel="noreferrer" className="text-link-btn">
               <BookOpen size={12.5} />
               <span>{t.wikipediaLink}</span>
             </a>
@@ -435,7 +497,45 @@ export const OnsenDetail: React.FC<OnsenDetailProps> = ({
             <PencilLine size={12.5} />
             <span>{t.supplementPromptBtn}</span>
           </button>
+
+          <button
+            type="button"
+            className={`text-link-btn ${reportMenuOpen ? 'active-ink' : ''}`}
+            onClick={() => setReportMenuOpen((v) => !v)}
+          >
+            <Flag size={12} />
+            <span>{t.reportStatusBtn}</span>
+          </button>
         </div>
+
+        {reportMenuOpen && (
+          <div className="status-report-strip">
+            <button
+              type="button"
+              className="clean-chip"
+              disabled={reporting}
+              onClick={() => handleQuickReport('price_changed')}
+            >
+              {t.reportPriceChanged}
+            </button>
+            <button
+              type="button"
+              className="clean-chip"
+              disabled={reporting}
+              onClick={() => handleQuickReport('no_day_trip')}
+            >
+              {t.reportNoDayTrip}
+            </button>
+            <button
+              type="button"
+              className="clean-chip"
+              disabled={reporting}
+              onClick={() => handleQuickReport('closed_suspected')}
+            >
+              {t.reportClosedSuspected}
+            </button>
+          </div>
+        )}
 
         {/* Nearby Day-Use Baths for Bath-Hopping (湯めぐり) */}
         {nearbySpots.length > 0 && (

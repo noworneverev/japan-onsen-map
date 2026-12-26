@@ -18,6 +18,7 @@ import type {
 } from '../types/onsen';
 import { CATEGORY_MAP, SPRING_MAP, SPRING_QUALITIES } from '../data/japanMeta';
 import { loadMichiNoEkiDataset } from '../services/onsenLoader';
+import { sanitizeExternalUrl } from '../utils/url';
 import { useI18n } from '../i18n/I18nContext';
 
 export interface MapViewport {
@@ -41,13 +42,17 @@ interface OnsenMapProps {
   bookmarkedSpotIds: Set<string>;
   onSelectSpotFromMap: (spot: OnsenSpot) => void;
   onViewportChange: (vp: MapViewport) => void;
+  onMapBackgroundClick?: () => void;
   pickingLocation: boolean;
   pickedCoords: { lat: number; lng: number } | null;
   onPickLocation: (lat: number, lng: number) => void;
   onCancelPickLocation: () => void;
   onUserLocationChange: (coords: { lat: number; lng: number }) => void;
+  onLocateError?: (code: number) => void;
+  onMichiLoadError?: () => void;
   flyToTarget: { lat: number; lng: number; zoom?: number; ts: number } | null;
   drawerCollapsed: boolean;
+  isMobileViewport: boolean;
   viewportSpotCount: number;
   totalFilteredCount: number;
   totalAllCount: number;
@@ -95,13 +100,17 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
   bookmarkedSpotIds,
   onSelectSpotFromMap,
   onViewportChange,
+  onMapBackgroundClick,
   pickingLocation,
   pickedCoords,
   onPickLocation,
   onCancelPickLocation,
   onUserLocationChange,
+  onLocateError,
+  onMichiLoadError,
   flyToTarget,
   drawerCollapsed,
+  isMobileViewport,
   viewportSpotCount,
   totalFilteredCount,
   totalAllCount,
@@ -111,6 +120,7 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const baseLayerRef = useRef<L.TileLayer | null>(null);
   const markerLayerRef = useRef<L.LayerGroup | null>(null);
+  const selectedLayerRef = useRef<L.LayerGroup | null>(null);
   const michiLayerRef = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
   const pickedMarkerRef = useRef<L.Marker | null>(null);
@@ -127,16 +137,29 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
   onSelectSpotRef.current = onSelectSpotFromMap;
   const onViewportRef = useRef(onViewportChange);
   onViewportRef.current = onViewportChange;
+  const onMapBgClickRef = useRef(onMapBackgroundClick);
+  onMapBgClickRef.current = onMapBackgroundClick;
   const pickingRef = useRef(pickingLocation);
   pickingRef.current = pickingLocation;
   const onPickRef = useRef(onPickLocation);
   onPickRef.current = onPickLocation;
+  const drawerCollapsedRef = useRef(drawerCollapsed);
+  drawerCollapsedRef.current = drawerCollapsed;
+  const isMobileRef = useRef(isMobileViewport);
+  isMobileRef.current = isMobileViewport;
 
   // Lazy-load Japan's 1,033 Michi-no-Eki dataset when user enables overlay
   useEffect(() => {
     if (!showMichiNoEki || michiStations.length > 0) return;
-    loadMichiNoEkiDataset().then(setMichiStations);
-  }, [showMichiNoEki, michiStations.length]);
+    loadMichiNoEkiDataset().then(({ stations, failed }) => {
+      if (failed) {
+        onMichiLoadError?.();
+        setShowMichiNoEki(false);
+      } else {
+        setMichiStations(stations);
+      }
+    });
+  }, [showMichiNoEki, michiStations.length, onMichiLoadError]);
 
   const spotById = useMemo(() => {
     const map = new Map<string, OnsenSpot>();
@@ -185,6 +208,7 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
 
     michiLayerRef.current = L.layerGroup().addTo(map);
     markerLayerRef.current = L.layerGroup().addTo(map);
+    selectedLayerRef.current = L.layerGroup().addTo(map);
 
     const notifyViewport = () => {
       if (!mapRef.current) return;
@@ -209,13 +233,21 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
         onPickRef.current(ev.latlng.lat, ev.latlng.lng);
       }
       setLayerMenuOpen(false);
+      onMapBgClickRef.current?.();
     });
 
     mapRef.current = map;
     const initTimer = window.setTimeout(notifyViewport, 0);
 
+    // ResizeObserver keeps Leaflet viewport sharp on orientation change & container resize
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    ro.observe(containerRef.current);
+
     return () => {
       window.clearTimeout(initTimer);
+      ro.disconnect();
       map.off();
       map.remove();
       mapRef.current = null;
@@ -234,7 +266,7 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
     }).addTo(map);
   }, [baseStyle]);
 
-  // Render Michi-no-Eki (道の駅) companion layer when toggled ON (yuru-to.net signature feature!)
+  // Render Michi-no-Eki (道の駅) companion layer when toggled ON
   useEffect(() => {
     const map = mapRef.current;
     const layer = michiLayerRef.current;
@@ -243,7 +275,7 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
     if (!showMichiNoEki || michiStations.length === 0) return;
 
     const zoom = map.getZoom();
-    if (zoom < 8) return; // Avoid cluttering country-wide view
+    if (zoom < 8) return;
 
     const bounds = map.getBounds().pad(0.1);
     let rendered = 0;
@@ -274,20 +306,21 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
       });
 
       const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`;
+      const safeSite = sanitizeExternalUrl(st.website);
       const m = L.marker([st.lat, st.lng], { icon, zIndexOffset: -50 });
       m.bindPopup(
         `<div style="font-size:12.5px;line-height:1.5;min-width:165px;">
           <strong>${escapeHtml(st.name)}</strong><br/>
           <span style="color:#63605A;font-size:11.5px;">${escapeHtml(statusText)}</span><br/>
           <a href="${gmapsUrl}" target="_blank" rel="noreferrer" style="color:#B83B28;font-weight:600;text-decoration:none;">Google Maps →</a>
-          ${st.website ? ` · <a href="${escapeHtml(st.website)}" target="_blank" rel="noreferrer" style="color:#1C1B19;text-decoration:none;">Web</a>` : ''}
+          ${safeSite ? ` · <a href="${escapeHtml(safeSite)}" target="_blank" rel="noreferrer" style="color:#1C1B19;text-decoration:none;">Web</a>` : ''}
         </div>`
       );
       m.addTo(layer);
     }
   }, [showMichiNoEki, michiStations, renderTick, t]);
 
-  // Render viewport Onsen Supercluster + Pins
+  // Render bulk Supercluster + Pins (DECOUPLED from selectedSpotId so tapping a pin never rebuilds all 100+ DOM markers!)
   useEffect(() => {
     const map = mapRef.current;
     const layer = markerLayerRef.current;
@@ -300,58 +333,6 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
       [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
       zoom
     );
-
-    let selectedRendered = false;
-
-    const addSpotMarker = (spot: OnsenSpot) => {
-      const cat = CATEGORY_MAP[spot.category];
-      const spring = SPRING_MAP[spot.springQuality];
-      const bg = colorMode === 'category' ? cat.color : spring.color;
-      const isSelected = spot.id === selectedSpotId;
-      const isVisited = visitedSpotIds.has(spot.id);
-      const isSaved = bookmarkedSpotIds.has(spot.id);
-      const feeText = spot.adultFee !== null ? formatSpotFee(spot.adultFee, spot.feeNote) : '';
-
-      const captionHtml = isSelected
-        ? `<div class="yucho-pin-caption"><span>${escapeHtml(spotTitle(spot))}</span>${
-            feeText ? `<span class="yucho-pin-caption-fee">${escapeHtml(feeText)}</span>` : ''
-          }</div>`
-        : '';
-
-      const stampHtml = isVisited ? `<span class="yucho-pin-stamp">済</span>` : '';
-      const savedHtml = isSaved && !isVisited ? `<span class="yucho-pin-dot-saved"></span>` : '';
-
-      const icon = L.divIcon({
-        className: 'yucho-marker-wrap',
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
-        html: `
-          <div class="yucho-pin ${isSelected ? 'selected' : ''} ${spot.source === 'curated' ? 'curated' : ''}">
-            ${captionHtml}
-            <div class="yucho-pin-body" style="background:${bg}">
-              <span class="yucho-pin-kanji">${cat.kanji}</span>
-            </div>
-            ${stampHtml}
-            ${savedHtml}
-          </div>
-        `,
-      });
-
-      const marker = L.marker([spot.lat, spot.lng], {
-        icon,
-        zIndexOffset: isSelected ? 1000 : isVisited ? 300 : spot.source === 'curated' ? 120 : 0,
-      });
-
-      marker.on('click', (e) => {
-        L.DomEvent.stopPropagation(e);
-        if (pickingRef.current) {
-          onPickRef.current(spot.lat, spot.lng);
-          return;
-        }
-        onSelectSpotRef.current(spot);
-      });
-      marker.addTo(layer);
-    };
 
     for (const feat of clusters) {
       const [lng, lat] = feat.geometry.coordinates;
@@ -384,23 +365,103 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
       } else if (props.spotId) {
         const spot = spotById.get(props.spotId);
         if (!spot) continue;
-        if (spot.id === selectedSpotId) selectedRendered = true;
-        addSpotMarker(spot);
+        const cat = CATEGORY_MAP[spot.category];
+        const spring = SPRING_MAP[spot.springQuality];
+        const bg = colorMode === 'category' ? cat.color : spring.color;
+        const isVisited = visitedSpotIds.has(spot.id);
+        const isSaved = bookmarkedSpotIds.has(spot.id);
+
+        const stampHtml = isVisited ? `<span class="yucho-pin-stamp">済</span>` : '';
+        const savedHtml = isSaved && !isVisited ? `<span class="yucho-pin-dot-saved"></span>` : '';
+
+        const icon = L.divIcon({
+          className: 'yucho-marker-wrap',
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+          html: `
+            <div class="yucho-pin ${spot.source === 'curated' ? 'curated' : ''}">
+              <div class="yucho-pin-body" style="background:${bg}">
+                <span class="yucho-pin-kanji">${cat.kanji}</span>
+              </div>
+              ${stampHtml}
+              ${savedHtml}
+            </div>
+          `,
+        });
+
+        const marker = L.marker([spot.lat, spot.lng], {
+          icon,
+          zIndexOffset: isVisited ? 300 : spot.source === 'curated' ? 120 : 0,
+        });
+
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          if (pickingRef.current) {
+            onPickRef.current(spot.lat, spot.lng);
+            return;
+          }
+          onSelectSpotRef.current(spot);
+        });
+        marker.addTo(layer);
       }
     }
+  }, [clusterIndex, spotById, visitedSpotIds, bookmarkedSpotIds, colorMode, renderTick]);
 
-    if (selectedSpotId && !selectedRendered) {
-      const sel = spotById.get(selectedSpotId);
-      if (sel && bounds.contains([sel.lat, sel.lng])) addSpotMarker(sel);
-    }
+  // Independent Selected Spot Highlight Overlay (instant O(1) DOM update with zero full-layer flicker!)
+  useEffect(() => {
+    const layer = selectedLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!selectedSpotId) return;
+
+    const spot = spotById.get(selectedSpotId);
+    if (!spot) return;
+
+    const cat = CATEGORY_MAP[spot.category];
+    const spring = SPRING_MAP[spot.springQuality];
+    const bg = colorMode === 'category' ? cat.color : spring.color;
+    const isVisited = visitedSpotIds.has(spot.id);
+    const isSaved = bookmarkedSpotIds.has(spot.id);
+    const feeText = spot.adultFee !== null ? formatSpotFee(spot.adultFee, spot.feeNote) : '';
+
+    const captionHtml = `<div class="yucho-pin-caption"><span>${escapeHtml(spotTitle(spot))}</span>${
+      feeText ? `<span class="yucho-pin-caption-fee">${escapeHtml(feeText)}</span>` : ''
+    }</div>`;
+    const stampHtml = isVisited ? `<span class="yucho-pin-stamp">済</span>` : '';
+    const savedHtml = isSaved && !isVisited ? `<span class="yucho-pin-dot-saved"></span>` : '';
+
+    const icon = L.divIcon({
+      className: 'yucho-marker-wrap',
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+      html: `
+        <div class="yucho-pin selected ${spot.source === 'curated' ? 'curated' : ''}">
+          ${captionHtml}
+          <div class="yucho-pin-body" style="background:${bg}">
+            <span class="yucho-pin-kanji">${cat.kanji}</span>
+          </div>
+          ${stampHtml}
+          ${savedHtml}
+        </div>
+      `,
+    });
+
+    const marker = L.marker([spot.lat, spot.lng], { icon, zIndexOffset: 1000 });
+    marker.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      if (pickingRef.current) {
+        onPickRef.current(spot.lat, spot.lng);
+        return;
+      }
+      onSelectSpotRef.current(spot);
+    });
+    marker.addTo(layer);
   }, [
-    clusterIndex,
-    spotById,
     selectedSpotId,
+    spotById,
     visitedSpotIds,
     bookmarkedSpotIds,
     colorMode,
-    renderTick,
     spotTitle,
     formatSpotFee,
   ]);
@@ -423,16 +484,26 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
     }
   }, [pickedCoords]);
 
+  // Compensate horizontal visual center on desktop when the 376px left drawer is open
   useEffect(() => {
     if (!flyToTarget || !mapRef.current) return;
     const map = mapRef.current;
-    map.flyTo([flyToTarget.lat, flyToTarget.lng], flyToTarget.zoom ?? Math.max(map.getZoom(), 13), {
-      duration: 0.65,
-    });
+    const targetZoom = flyToTarget.zoom ?? Math.max(map.getZoom(), 13);
+    if (!isMobileRef.current && !drawerCollapsedRef.current) {
+      const drawerHalf = (window.innerWidth <= 1140 ? 332 : 376) / 2;
+      const targetPx = map.project([flyToTarget.lat, flyToTarget.lng], targetZoom);
+      const offsetCenter = map.unproject(L.point(targetPx.x - drawerHalf, targetPx.y), targetZoom);
+      map.flyTo(offsetCenter, targetZoom, { duration: 0.6 });
+    } else {
+      map.flyTo([flyToTarget.lat, flyToTarget.lng], targetZoom, { duration: 0.6 });
+    }
   }, [flyToTarget]);
 
   const handleLocateMe = () => {
-    if (!navigator.geolocation || !mapRef.current) return;
+    if (!navigator.geolocation || !mapRef.current) {
+      onLocateError?.(2);
+      return;
+    }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -452,7 +523,10 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
         }).addTo(map);
         map.flyTo([latitude, longitude], 12, { duration: 0.8 });
       },
-      () => setLocating(false),
+      (err) => {
+        setLocating(false);
+        onLocateError?.(err.code);
+      },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
@@ -479,7 +553,6 @@ export const OnsenMap: React.FC<OnsenMapProps> = ({
         </div>
       )}
 
-      {/* 10-Spring-Quality Color Legend when user colors map by Spring Quality */}
       {colorMode === 'spring' && (
         <div className={`spring-legend-bar ${drawerCollapsed ? 'drawer-collapsed' : ''}`}>
           {SPRING_QUALITIES.filter((sq) => sq.id !== 'unknown').map((sq) => (

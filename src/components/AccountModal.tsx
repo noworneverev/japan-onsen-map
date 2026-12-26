@@ -1,20 +1,29 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Cloud,
   CloudOff,
   Download,
   LogOut,
+  MapPin,
   Settings,
+  Upload,
   UserCheck,
   X,
 } from 'lucide-react';
-import type { CheckInRecord, UserProfile } from '../types/onsen';
+import type { CheckInRecord, OnsenSpot, UserProfile } from '../types/onsen';
 import {
   clearRuntimeFirebaseConfig,
   getFirebaseConfig,
   saveRuntimeFirebaseConfig,
   type FirebaseConfigShape,
 } from '../services/firebase';
+import {
+  generateSpotsGpx,
+  generateSpotsKml,
+  parseBackupJson,
+  type ParsedBackupPayload,
+} from '../utils/exportFormats';
+import { formatLocalDate } from '../utils/url';
 import { LOCALE_OPTIONS } from '../i18n/messages';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -22,6 +31,7 @@ interface AccountModalProps {
   user: UserProfile | null;
   checkIns: CheckInRecord[];
   bookmarks: string[];
+  bookmarkedSpots: OnsenSpot[];
   firebaseReady: boolean;
   firebaseProjectId: string | null;
   authError: string | null;
@@ -30,14 +40,26 @@ interface AccountModalProps {
   onGoogleSignIn: () => Promise<void>;
   onDemoSignIn: (name: string) => void;
   onSignOut: () => Promise<void>;
+  onImportBackup: (payload: ParsedBackupPayload) => Promise<{ addedChecks: number; addedMarks: number }>;
   onConfigSaved: () => void;
   onClose: () => void;
+}
+
+function downloadBlob(content: string, mime: string, filename: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export const AccountModal: React.FC<AccountModalProps> = ({
   user,
   checkIns,
   bookmarks,
+  bookmarkedSpots,
   firebaseReady,
   firebaseProjectId,
   authError,
@@ -46,16 +68,27 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onGoogleSignIn,
   onDemoSignIn,
   onSignOut,
+  onImportBackup,
   onConfigSaved,
   onClose,
 }) => {
   const { t, locale, setLocale } = useI18n();
   const existingCfg = getFirebaseConfig();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [showConfigForm, setShowConfigForm] = useState(false);
   const [demoName, setDemoName] = useState('');
   const [rawJson, setRawJson] = useState('');
   const [cfgError, setCfgError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [importPending, setImportPending] = useState<{
+    payload: ParsedBackupPayload;
+    newChecks: number;
+    newMarks: number;
+  } | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const handleSaveConfig = () => {
     setCfgError(null);
@@ -79,16 +112,59 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   };
 
   const handleExportJsonBackup = () => {
-    const blob = new Blob(
-      [JSON.stringify({ exportedAt: new Date().toISOString(), checkIns, bookmarks }, null, 2)],
-      { type: 'application/json' }
+    downloadBlob(
+      JSON.stringify({ exportedAt: new Date().toISOString(), checkIns, bookmarks }, null, 2),
+      'application/json',
+      `yucho-backup-${formatLocalDate()}.json`
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `yucho-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setImportError(null);
+    setImportPending(null);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const payload = parseBackupJson(text);
+      const existingCheckIds = new Set(checkIns.map((c) => c.id));
+      const existingMarkIds = new Set(bookmarks);
+      const newChecks = payload.checkIns.filter((c) => !existingCheckIds.has(c.id)).length;
+      const newMarks = payload.bookmarks.filter((id) => !existingMarkIds.has(id)).length;
+      setImportPending({ payload, newChecks, newMarks });
+    } catch {
+      setImportError(t.importErrorMsg);
+    }
+  };
+
+  const handleConfirmImport = async () => {
+    if (!importPending || importing) return;
+    setImporting(true);
+    try {
+      await onImportBackup(importPending.payload);
+      setImportPending(null);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleExportGpx = () => {
+    if (bookmarkedSpots.length === 0) return;
+    downloadBlob(
+      generateSpotsGpx(bookmarkedSpots, 'YUCHŌ Saved Japan Onsen'),
+      'application/gpx+xml',
+      `yucho-saved-onsen-${formatLocalDate()}.gpx`
+    );
+  };
+
+  const handleExportKml = () => {
+    if (bookmarkedSpots.length === 0) return;
+    downloadBlob(
+      generateSpotsKml(bookmarkedSpots, 'YUCHŌ Saved Japan Onsen'),
+      'application/vnd.google-earth.kml+xml',
+      `yucho-saved-onsen-${formatLocalDate()}.kml`
+    );
   };
 
   return (
@@ -149,15 +225,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </div>
 
           {authError && (
-            <div
-              style={{
-                padding: '9px 11px',
-                borderRadius: 'var(--r-xs)',
-                background: 'var(--accent-soft)',
-                color: 'var(--accent-dark)',
-                fontSize: 12.5,
-              }}
-            >
+            <div className="form-inline-error" role="alert">
               {authError}
             </div>
           )}
@@ -235,12 +303,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           )}
 
+          {/* Backup Export & Restore */}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {canInstallPwa && (
               <button
                 type="button"
                 className="btn-outline"
-                style={{ flex: 1, height: 36, fontSize: 12.5 }}
+                style={{ flex: '1 1 100%', height: 36, fontSize: 12.5 }}
                 onClick={onInstallPwa}
               >
                 <Download size={14} />
@@ -256,8 +325,92 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <Download size={14} />
               <span>{t.exportJsonBtn}</span>
             </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ flex: 1, height: 36, fontSize: 12.5 }}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload size={14} />
+              <span>{t.importJsonBtn}</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              style={{ display: 'none' }}
+              onChange={handleFileChange}
+            />
           </div>
 
+          {importError && (
+            <div className="form-inline-error" role="alert">
+              {importError}
+            </div>
+          )}
+
+          {importPending && (
+            <div className="import-preview-box">
+              <div style={{ fontSize: 12.5, color: 'var(--ink-1)' }}>
+                {t.importPreviewMsg(importPending.newChecks, importPending.newMarks)}
+              </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="text-link-btn"
+                  onClick={() => setImportPending(null)}
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="button"
+                  className="btn-vermilion"
+                  style={{ height: 32, fontSize: 12 }}
+                  disabled={importing}
+                  onClick={handleConfirmImport}
+                >
+                  {t.importConfirmBtn}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Export Saved List to GPX / KML for YAMAP / Organic Maps / Google My Maps */}
+          <div style={{ borderTop: '1px solid var(--line-1)', paddingTop: 12 }}>
+            <p className="pop-section-label" style={{ marginBottom: 7 }}>
+              {t.savedExportHeading}
+            </p>
+            {bookmarkedSpots.length === 0 ? (
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-3)' }}>{t.savedExportEmpty}</p>
+            ) : (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ flex: 1, height: 35, fontSize: 12 }}
+                  onClick={handleExportGpx}
+                >
+                  <MapPin size={13.5} />
+                  <span>
+                    {t.exportGpxBtn} ({bookmarkedSpots.length})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ flex: 1, height: 35, fontSize: 12 }}
+                  onClick={handleExportKml}
+                >
+                  <MapPin size={13.5} />
+                  <span>
+                    {t.exportKmlBtn} ({bookmarkedSpots.length})
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Custom Firebase Config */}
           <div style={{ borderTop: '1px solid var(--line-1)', paddingTop: 12 }}>
             <button
               type="button"

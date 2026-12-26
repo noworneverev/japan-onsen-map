@@ -24,6 +24,7 @@ export type TowelPolicy = 'included' | 'rental' | 'bring_own' | 'unknown';
 export type TattooPolicy = 'ok' | 'cover_sticker' | 'no' | 'unknown';
 
 export type SpotSource = 'curated' | 'osm' | 'wikidata' | 'community';
+export type SpotStatusAlert = 'price_changed' | 'no_day_trip' | 'closed_suspected';
 
 export interface OnsenSpot {
   id: string;
@@ -66,6 +67,9 @@ export interface OnsenSpot {
   updatedBy?: string;
   createdByUid?: string;
   supplemented?: boolean;     // True if an OSM or curated spot was enriched by community
+  statusAlert?: SpotStatusAlert;
+  statusReportedAt?: string;
+  statusReportedBy?: string;
 }
 
 export type WaterTempFeel = 'lukewarm' | 'just_right' | 'hot' | 'scalding';

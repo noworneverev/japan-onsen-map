@@ -1,7 +1,12 @@
 /**
- * Evaluates Japanese onsen opening hours in Japan Standard Time (JST, UTC+9).
- * Handles both Japanese guidebook notation ("07:00–21:00", "24小時", "09:00–25:00")
- * and OpenStreetMap `opening_hours` syntax ("Mo-Fr 10:00-22:00; Sa,Su 08:00-23:00", "24/7", "Tu-Su 06:30-14:00,15:00-22:30; Mo off").
+ * Evaluates Japanese onsen opening hours in Japan Standard Time (JST, UTC+9, no DST).
+ * Handles:
+ * - Japanese guidebook notation ("07:00–21:00", "24小時", "09:00–25:00", "平日 12:00–24:00／週日 08:00–24:00")
+ * - OpenStreetMap `opening_hours` ("Mo-Fr 10:00-22:00; Sa,Su 08:00-23:00", "Tu-Su 06:30-14:00,15:00-22:30; Mo off",
+ *   "Mo-Su,PH 05:00-01:00", "Mo[1,3] off", "Apr-Nov 09:00-18:00")
+ * - Monthly nth-weekday closures ("每月第 2・4 個週二", "第 1・3 週四")
+ * - Seasonal mountain-pass winter closures ("冬季休業（11月中旬〜5月上旬）", "4月下旬〜11月下旬營業")
+ * - Accurate previous-day overnight carryover (e.g. Saturday 10:00–02:00 checked on Sunday 00:45)
  */
 
 export type OpenState = 'open' | 'closing_soon' | 'closed' | 'unknown';
@@ -12,72 +17,173 @@ export interface OpenStatusInfo {
   minsLeft?: number;
 }
 
+export interface JapanNow {
+  year: number;
+  month: number; // 1..12
+  date: number;  // 1..31
+  day: number;   // 0 = Sun ... 6 = Sat
+  minutes: number; // 0..1439
+  timeLabel: string; // "HH:MM"
+}
+
 const DAY_TOKENS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const;
-const JP_DAY_MAP: Record<string, number> = {
+const MONTH_TOKENS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const;
+
+const JP_SINGLE_DAY_MAP: Record<string, number> = {
   日: 0,
   月: 1,
+  一: 1,
   火: 2,
+  二: 2,
   水: 3,
+  三: 3,
   木: 4,
+  四: 4,
   金: 5,
+  五: 5,
   土: 6,
-  週日: 0,
-  週一: 1,
-  週二: 2,
-  週三: 3,
-  週四: 4,
-  週五: 5,
-  週六: 6,
+  六: 6,
 };
 
-export function getJapanNow(): { day: number; minutes: number; timeLabel: string } {
-  const now = new Date();
-  // Convert to UTC+9 (Japan has no DST)
-  const jstMs = now.getTime() + 9 * 60 * 60 * 1000;
-  const jst = new Date(jstMs);
-  const day = jst.getUTCDay(); // 0 = Sun ... 6 = Sat
+export function getJapanNow(now: Date = new Date()): JapanNow {
+  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const year = jst.getUTCFullYear();
+  const month = jst.getUTCMonth() + 1;
+  const date = jst.getUTCDate();
+  const day = jst.getUTCDay();
   const hh = jst.getUTCHours();
   const mm = jst.getUTCMinutes();
   const timeLabel = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-  return { day, minutes: hh * 60 + mm, timeLabel };
+  return { year, month, date, day, minutes: hh * 60 + mm, timeLabel };
 }
 
-function parseDaySet(expr: string): Set<number> | null {
-  const cleaned = expr.toLowerCase().trim();
-  if (!cleaned) return null;
-  const out = new Set<number>();
+function getPreviousJapanDay(jstNow: JapanNow): JapanNow {
+  const prevUtc = new Date(Date.UTC(jstNow.year, jstNow.month - 1, jstNow.date - 1, 12, 0, 0));
+  return {
+    year: prevUtc.getUTCFullYear(),
+    month: prevUtc.getUTCMonth() + 1,
+    date: prevUtc.getUTCDate(),
+    day: prevUtc.getUTCDay(),
+    minutes: 0,
+    timeLabel: '00:00',
+  };
+}
 
-  // Match English OSM day ranges like "mo-fr", "sa,su", "tu-su", "we"
-  const parts = cleaned.split(',');
-  let matchedAny = false;
+function getNthOfMonth(dateOfMonth: number): number {
+  return Math.ceil(dateOfMonth / 7);
+}
+
+function isMonthInRange(month: number, startMonth: number, endMonth: number): boolean {
+  if (startMonth <= endMonth) {
+    return month >= startMonth && month <= endMonth;
+  }
+  // Wraps across year boundary (e.g., Nov..Apr => 11, 12, 1, 2, 3, 4)
+  return month >= startMonth || month <= endMonth;
+}
+
+interface DayRuleMatch {
+  recognized: boolean;
+  applies: boolean;
+}
+
+/**
+ * Evaluates OSM day/month selector prefix (e.g. "Mo-Fr", "Sa,Su", "Mo-Su,PH", "Mo[1,3]", "Apr-Nov Mo-Su").
+ * Returns `{ recognized: false, applies: false }` if selector cannot be reliably evaluated (e.g. standalone "PH")
+ * so unknown selectors NEVER falsely mark a bath closed every day.
+ */
+function matchOsmDaySelector(expr: string, jst: JapanNow): DayRuleMatch {
+  const cleaned = expr.toLowerCase().trim();
+  if (!cleaned) {
+    return { recognized: true, applies: true };
+  }
+
+  // Extract optional leading month range like "apr-nov" or "dec-mar"
+  let rest = cleaned;
+  const monthMatch = rest.match(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s*-\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/);
+  let monthMatched = true;
+  let hadMonthSelector = false;
+  if (monthMatch) {
+    hadMonthSelector = true;
+    const sm = MONTH_TOKENS.indexOf(monthMatch[1] as (typeof MONTH_TOKENS)[number]) + 1;
+    const em = MONTH_TOKENS.indexOf(monthMatch[2] as (typeof MONTH_TOKENS)[number]) + 1;
+    monthMatched = isMonthInRange(jst.month, sm, em);
+    rest = rest.slice(monthMatch[0].length).trim();
+    if (!rest) {
+      return { recognized: true, applies: monthMatched };
+    }
+  }
+
+  // Split only on commas outside brackets so "mo[1,3],tu[2]" stays intact
+  const parts = rest.split(/,(?![^[]*\])/).map((p) => p.trim()).filter(Boolean);
+  let recognizedWeekday = false;
+  let weekdayApplies = false;
+
   for (const part of parts) {
-    const rangeMatch = part.trim().match(/^(su|mo|tu|we|th|fr|sa)\s*-\s*(su|mo|tu|we|th|fr|sa)$/);
+    // Public holiday token alone ("PH") cannot be verified without a holiday calendar -> ignore token safely
+    if (part === 'ph' || part === 'sh') continue;
+
+    // Nth weekday of month: e.g. "mo[1,3]" or "tu[2]"
+    const nthMatch = part.match(/^(su|mo|tu|we|th|fr|sa)\[([\d,-]+)\]$/);
+    if (nthMatch) {
+      recognizedWeekday = true;
+      const targetDay = DAY_TOKENS.indexOf(nthMatch[1] as (typeof DAY_TOKENS)[number]);
+      const nthNow = getNthOfMonth(jst.date);
+      const specs = nthMatch[2].split(',');
+      let nthOk = false;
+      for (const sp of specs) {
+        const num = parseInt(sp, 10);
+        if (num > 0 && num === nthNow) nthOk = true;
+      }
+      if (targetDay === jst.day && nthOk) weekdayApplies = true;
+      continue;
+    }
+
+    // Weekday range: "mo-fr"
+    const rangeMatch = part.match(/^(su|mo|tu|we|th|fr|sa)\s*-\s*(su|mo|tu|we|th|fr|sa)$/);
     if (rangeMatch) {
-      matchedAny = true;
+      recognizedWeekday = true;
       const start = DAY_TOKENS.indexOf(rangeMatch[1] as (typeof DAY_TOKENS)[number]);
       const end = DAY_TOKENS.indexOf(rangeMatch[2] as (typeof DAY_TOKENS)[number]);
       let d = start;
       for (let i = 0; i < 7; i++) {
-        out.add(d);
+        if (d === jst.day) {
+          weekdayApplies = true;
+          break;
+        }
         if (d === end) break;
         d = (d + 1) % 7;
       }
       continue;
     }
-    const singleMatch = part.trim().match(/^(su|mo|tu|we|th|fr|sa)$/);
+
+    // Single weekday: "mo"
+    const singleMatch = part.match(/^(su|mo|tu|we|th|fr|sa)$/);
     if (singleMatch) {
-      matchedAny = true;
-      out.add(DAY_TOKENS.indexOf(singleMatch[1] as (typeof DAY_TOKENS)[number]));
+      recognizedWeekday = true;
+      const targetDay = DAY_TOKENS.indexOf(singleMatch[1] as (typeof DAY_TOKENS)[number]);
+      if (targetDay === jst.day) weekdayApplies = true;
     }
   }
-  return matchedAny ? out : null;
+
+  if (!recognizedWeekday) {
+    // Selector was e.g. standalone "PH" or unrecognized syntax -> do NOT apply blindly!
+    return { recognized: hadMonthSelector, applies: false };
+  }
+
+  return { recognized: true, applies: monthMatched && weekdayApplies };
 }
 
 function parseTimeRanges(str: string): { start: number; end: number; endStr: string }[] {
   const ranges: { start: number; end: number; endStr: string }[] = [];
+  // Strip parenthetical annotations such as "（女性專用時段 08:00–09:00；最終受付 19:30）"
+  const withoutParens = str.replace(/[（(][^）)]*[）)]/g, ' ');
+  const source = /\d{1,2}[:：]\d{2}\s*[-–〜~～]\s*\d{1,2}[:：]\d{2}/.test(withoutParens)
+    ? withoutParens
+    : str;
+
   const re = /(\d{1,2})[:：](\d{2})\s*[-–〜~～]\s*(\d{1,2})[:：](\d{2})/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(str)) !== null) {
+  while ((m = re.exec(source)) !== null) {
     const sh = parseInt(m[1], 10);
     const sm = parseInt(m[2], 10);
     const eh = parseInt(m[3], 10);
@@ -95,55 +201,107 @@ function parseTimeRanges(str: string): { start: number; end: number; endStr: str
   return ranges;
 }
 
-function isClosedTodayByText(closedDays: string | undefined, jstDay: number): boolean {
-  if (!closedDays) return false;
-  if (/年中無休|無休|毎日/.test(closedDays)) return false;
-  // Ignore monthly rules like "第2・4週二" (not every week)
-  if (/第\s*[1-5]|毎月|不定/.test(closedDays)) return false;
+/**
+ * Checks whether a seasonal open/closed note indicates the facility is closed in the current JST month.
+ * Note: uses strict interior months for boundary notes ("11月中旬〜5月上旬") so shoulder months aren't falsely marked closed.
+ */
+function isClosedBySeasonText(text: string | undefined, jstMonth: number): boolean {
+  if (!text) return false;
 
-  // Weekly closed days like "每週三", "每週二・三", "毎週火曜"
-  if (/每週|毎週/.test(closedDays)) {
-    for (const [token, dayNum] of Object.entries(JP_DAY_MAP)) {
-      if (token.length === 2 && closedDays.includes(token) && dayNum === jstDay) {
-        return true;
-      }
-    }
-    // Single-char Japanese weekday like "火曜", "水曜", "二・三"
-    const mapSingle: Record<string, number> = {
-      日: 0, 月: 1, 一: 1, 火: 2, 二: 2, 水: 3, 三: 3, 木: 4, 四: 4, 金: 5, 五: 5, 土: 6, 六: 6,
-    };
-    const m = closedDays.match(/[每毎][週周]([^（(、,。]+)/);
-    if (m) {
-      for (const ch of m[1]) {
-        if (mapSingle[ch] === jstDay) return true;
-      }
+  // Explicit winter/seasonal closure: e.g. "冬季休業（11月中旬〜5月上旬）"
+  const closedSeason = text.match(/(?:冬季休業|冬期休業|冬季閉鎖|休業)[^0-9]{0,6}(\d{1,2})月[^0-9〜~–-]{0,4}[〜~–-]\s*(\d{1,2})月/);
+  if (closedSeason) {
+    const sm = parseInt(closedSeason[1], 10);
+    const em = parseInt(closedSeason[2], 10);
+    if (sm >= 1 && sm <= 12 && em >= 1 && em <= 12) {
+      // Strictly inside closure window (excluding start/end shoulder months like mid-Nov / early-May)
+      const strictStart = (sm % 12) + 1;
+      const strictEnd = em === 1 ? 12 : em - 1;
+      if (isMonthInRange(jstMonth, strictStart, strictEnd)) return true;
     }
   }
+
+  // Explicit seasonal operating window: e.g. "（5月上旬〜11月上旬營業）" or "（4月下旬〜11月下旬）"
+  const openSeason = text.match(/[（(]\s*(\d{1,2})月[^0-9〜~–-]{0,4}[〜~–-]\s*(\d{1,2})月(?:[^）)]*(?:営業|營業))?\s*[）)]/);
+  if (openSeason && !/起|至|まで/.test(openSeason[0])) {
+    const sm = parseInt(openSeason[1], 10);
+    const em = parseInt(openSeason[2], 10);
+    if (sm >= 1 && sm <= 12 && em >= 1 && em <= 12 && !isMonthInRange(jstMonth, sm, em)) {
+      return true;
+    }
+  }
+
   return false;
 }
 
-export function evaluateOpenStatus(
-  dayTripHours?: string,
-  closedDays?: string,
-  jstNow = getJapanNow()
-): OpenStatusInfo {
-  if (!dayTripHours || !dayTripHours.trim()) {
-    return { state: 'unknown' };
+function isClosedTodayByText(closedDays: string | undefined, jst: JapanNow): boolean {
+  if (!closedDays) return false;
+  if (/年中無休|無休|毎日/.test(closedDays)) return false;
+
+  if (isClosedBySeasonText(closedDays, jst.month)) {
+    return true;
   }
 
-  const raw = dayTripHours.trim();
+  // Skip partial-day cleaning notes like "每月第 4 個週三 06:00–12:00 清掃" (not a full-day closure)
+  if (/\d{1,2}[:：]\d{2}/.test(closedDays)) return false;
 
-  // Check closedDays text first
-  if (isClosedTodayByText(closedDays, jstNow.day)) {
-    return { state: 'closed' };
+  // Monthly nth-weekday closures: e.g. "每月第 2・4 個週二", "第 1・3 週四", "毎月第2火曜"
+  const nthMatch = closedDays.match(/第\s*([1-5](?:\s*[・、,]\s*[1-5])*)\s*(?:個)?(?:週|周)?([日月火水木金土一二三四五六])(?:曜)?/);
+  if (nthMatch) {
+    const nthSet = new Set(
+      nthMatch[1]
+        .split(/[・、,\s]+/)
+        .map((n) => parseInt(n, 10))
+        .filter((n) => n >= 1 && n <= 5)
+    );
+    const targetDay = JP_SINGLE_DAY_MAP[nthMatch[2]];
+    if (targetDay !== undefined && targetDay === jst.day && nthSet.has(getNthOfMonth(jst.date))) {
+      return true;
+    }
+    return false;
+  }
+
+  if (/不定/.test(closedDays)) return false;
+
+  // Weekly closed days: "每週三", "每週二・三", "毎週火曜"
+  if (/每週|毎週|每周/.test(closedDays)) {
+    const m = closedDays.match(/[每毎][週周]([^（(、,。]+)/);
+    if (m) {
+      for (const ch of m[1]) {
+        if (JP_SINGLE_DAY_MAP[ch] === jst.day) return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+interface DaySchedule {
+  known: boolean;
+  isOff: boolean;
+  is24h: boolean;
+  ranges: { start: number; end: number; endStr: string }[];
+}
+
+function resolveScheduleForDay(
+  dayTripHours: string,
+  closedDays: string | undefined,
+  jst: JapanNow
+): DaySchedule {
+  const raw = dayTripHours.trim();
+  if (!raw) return { known: false, isOff: false, is24h: false, ranges: [] };
+
+  // Seasonal closure embedded in either hours or closedDays
+  if (isClosedBySeasonText(raw, jst.month) || isClosedTodayByText(closedDays, jst)) {
+    return { known: true, isOff: true, is24h: false, ranges: [] };
   }
 
   // 24-hour facilities
   if (/24\s*\/\s*7|24\s*小時|24\s*時間/.test(raw)) {
-    return { state: 'open', closesAt: '24:00' };
+    return { known: true, isOff: false, is24h: true, ranges: [{ start: 0, end: 24 * 60, endStr: '24:00' }] };
   }
 
-  // Try structured OSM semicolon rules (e.g. "Tu-Su 06:30-14:00,15:00-22:30; Mo off")
+  // Structured OSM semicolon / weekday rules
   if (raw.includes(';') || /\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/i.test(raw)) {
     const rules = raw.split(';').map((s) => s.trim()).filter(Boolean);
     let matchedDayRule = false;
@@ -151,15 +309,13 @@ export function evaluateOpenStatus(
     let isOff = false;
 
     for (const rule of rules) {
-      // Separate day prefix from time/off body
       const splitIdx = rule.search(/\d{1,2}[:：]\d{2}|\boff\b|\bclosed\b/i);
       if (splitIdx < 0) continue;
       const dayPart = rule.slice(0, splitIdx).trim();
       const timePart = rule.slice(splitIdx).trim();
-      const daySet = parseDaySet(dayPart);
+      const sel = matchOsmDaySelector(dayPart, jst);
 
-      const appliesToday = daySet ? daySet.has(jstNow.day) : true;
-      if (!appliesToday) continue;
+      if (!sel.recognized || !sel.applies) continue;
 
       matchedDayRule = true;
       if (/\boff\b|\bclosed\b/i.test(timePart)) {
@@ -172,42 +328,94 @@ export function evaluateOpenStatus(
     }
 
     if (matchedDayRule) {
-      if (isOff) return { state: 'closed' };
-      return checkMinutesAgainstRanges(jstNow.minutes, todayRanges);
+      return { known: true, isOff, is24h: false, ranges: todayRanges };
+    }
+    // If OSM string explicitly listed days (e.g. "Sa,Su 10:00-20:00") and today didn't match, it's closed today
+    if (/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/i.test(raw)) {
+      return { known: true, isOff: true, is24h: false, ranges: [] };
     }
   }
 
-  // Fallback: extract simple time ranges from Japanese guidebook hours ("07:00–21:00")
-  // Note: strip parenthetical "最終受付 20:30" or secondary notes if needed
-  const primarySegment = raw.split(/[／/]/)[0];
-  const ranges = parseTimeRanges(primarySegment);
-  if (ranges.length === 0) {
-    // Try full string
-    const fallbackRanges = parseTimeRanges(raw);
-    if (fallbackRanges.length === 0) return { state: 'unknown' };
-    return checkMinutesAgainstRanges(jstNow.minutes, fallbackRanges);
+  // Slash-separated Japanese weekday/weekend rules: e.g. "平日 12:00–24:00／週日 08:00–24:00"
+  if (/[／/]/.test(raw)) {
+    const segments = raw.split(/[／/]/).map((s) => s.trim()).filter(Boolean);
+    const isWeekend = jst.day === 0 || jst.day === 6;
+    let picked: string | null = null;
+    for (const seg of segments) {
+      if (jst.day === 0 && /週日|日曜|土日|週末|假日|祝/.test(seg)) {
+        picked = seg;
+        break;
+      }
+      if (jst.day === 6 && /週六|土曜|土日|週末/.test(seg)) {
+        picked = seg;
+        break;
+      }
+      if (!isWeekend && /平日/.test(seg)) {
+        picked = seg;
+        break;
+      }
+    }
+    if (picked) {
+      const segRanges = parseTimeRanges(picked);
+      if (segRanges.length > 0) {
+        return { known: true, isOff: false, is24h: false, ranges: segRanges };
+      }
+    }
+    // Fallback to first segment with times
+    for (const seg of segments) {
+      const segRanges = parseTimeRanges(seg);
+      if (segRanges.length > 0) {
+        return { known: true, isOff: false, is24h: false, ranges: segRanges };
+      }
+    }
   }
-  return checkMinutesAgainstRanges(jstNow.minutes, ranges);
+
+  const ranges = parseTimeRanges(raw);
+  if (ranges.length === 0) {
+    return { known: false, isOff: false, is24h: false, ranges: [] };
+  }
+  return { known: true, isOff: false, is24h: false, ranges };
 }
 
-function checkMinutesAgainstRanges(
-  nowMins: number,
-  ranges: { start: number; end: number; endStr: string }[]
+export function evaluateOpenStatus(
+  dayTripHours?: string,
+  closedDays?: string,
+  jstNow: JapanNow = getJapanNow()
 ): OpenStatusInfo {
-  if (ranges.length === 0) return { state: 'unknown' };
+  if (!dayTripHours || !dayTripHours.trim()) {
+    return { state: 'unknown' };
+  }
 
-  for (const r of ranges) {
-    // Check both current day and late-night carryover from previous day (e.g. 09:00-25:00 at 00:30)
-    const inCurrent = nowMins >= r.start && nowMins < r.end;
-    const inCarryover = r.end > 24 * 60 && nowMins + 24 * 60 < r.end;
-    if (inCurrent || inCarryover) {
-      const effectiveNow = inCarryover ? nowMins + 24 * 60 : nowMins;
-      const minsLeft = r.end - effectiveNow;
-      if (minsLeft <= 60) {
-        return { state: 'closing_soon', closesAt: r.endStr, minsLeft };
+  const todaySched = resolveScheduleForDay(dayTripHours, closedDays, jstNow);
+
+  // 1. Check previous day's overnight carryover (e.g. Saturday 10:00-02:00 checked on Sunday 00:30)
+  if (jstNow.minutes < 7 * 60) {
+    const prevDay = getPreviousJapanDay(jstNow);
+    const prevSched = resolveScheduleForDay(dayTripHours, closedDays, prevDay);
+    if (prevSched.known && !prevSched.isOff) {
+      for (const r of prevSched.ranges) {
+        if (r.end > 24 * 60 && jstNow.minutes + 24 * 60 < r.end) {
+          const minsLeft = r.end - (jstNow.minutes + 24 * 60);
+          return minsLeft <= 60
+            ? { state: 'closing_soon', closesAt: r.endStr, minsLeft }
+            : { state: 'open', closesAt: r.endStr, minsLeft };
+        }
       }
-      return { state: 'open', closesAt: r.endStr, minsLeft };
     }
   }
+
+  if (!todaySched.known) return { state: 'unknown' };
+  if (todaySched.isOff) return { state: 'closed' };
+  if (todaySched.is24h) return { state: 'open', closesAt: '24:00' };
+
+  for (const r of todaySched.ranges) {
+    if (jstNow.minutes >= r.start && jstNow.minutes < r.end) {
+      const minsLeft = r.end - jstNow.minutes;
+      return minsLeft <= 60
+        ? { state: 'closing_soon', closesAt: r.endStr, minsLeft }
+        : { state: 'open', closesAt: r.endStr, minsLeft };
+    }
+  }
+
   return { state: 'closed' };
 }

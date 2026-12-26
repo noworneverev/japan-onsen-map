@@ -309,7 +309,7 @@
 
 .qp-actions {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto auto auto;
   gap: 6px;
   padding-top: 4px;
 }
@@ -842,7 +842,7 @@
 
 .map-pick-banner {
   position: absolute;
-  top: 58px;
+  top: calc(58px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 750;
@@ -873,16 +873,211 @@
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 90;
+  z-index: 260;
   background: var(--ink-1);
   color: #FFFFFF;
-  padding: 8px 15px;
+  padding: 8px 14px;
   border-radius: var(--r-sm);
   font-size: 12.5px;
   font-weight: 500;
   box-shadow: var(--shadow-md);
-  max-width: 90%;
-  text-align: center;
+  max-width: min(460px, 92%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.map-toast-action {
+  border: 1px solid rgba(223, 198, 151, 0.65);
+  background: rgba(255, 255, 255, 0.1);
+  color: #F3DEC0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: var(--r-xs);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.map-toast-action:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Offline dataset fallback notice inside drawer */
+.dataset-fallback-bar {
+  padding: 7px 12px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--line-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.dataset-retry-btn {
+  border: 1px solid var(--line-2);
+  background: var(--bg-paper);
+  color: var(--ink-1);
+  border-radius: var(--r-xs);
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.dataset-retry-btn:hover {
+  border-color: var(--ink-1);
+}
+
+/* Quiet random pick trigger next to sort select */
+.list-random-btn {
+  height: 25px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-xs);
+  background: var(--bg-paper);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.list-random-btn:hover {
+  border-color: var(--ink-1);
+  color: var(--ink-1);
+}
+
+/* Traveler status alert & 1-click quick report */
+.status-alert-banner {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  border: 1px solid rgba(184, 59, 40, 0.28);
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.45;
+}
+
+.status-report-strip {
+  margin-top: 8px;
+  padding: 9px 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-xs);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Form inline errors & JSON backup import preview */
+.form-inline-error {
+  padding: 9px 11px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.import-preview-box {
+  padding: 10px 12px;
+  border-radius: var(--r-xs);
+  background: var(--bg-passport);
+  border: 1px solid var(--line-2);
+}
+
+/* Multi-Stop Bath-Hopping (湯めぐり) Route Strip */
+.trip-route-bar {
+  position: fixed;
+  left: calc(var(--drawer-w) + 12px);
+  bottom: 48px;
+  z-index: 120;
+  width: min(460px, calc(100vw - var(--drawer-w) - 72px));
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: left 0.24s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.trip-route-bar.drawer-collapsed {
+  left: 12px;
+  width: min(460px, calc(100vw - 72px));
+}
+
+.trip-route-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trip-route-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-1);
+}
+
+.trip-route-stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.trip-stop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-xs);
+  padding: 2px 5px 2px 7px;
+  font-size: 11.5px;
+  max-width: 170px;
+}
+
+.trip-stop-name {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--ink-1);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-stop-rm {
+  border: none;
+  background: transparent;
+  padding: 1px;
+  color: var(--ink-3);
+  display: inline-flex;
+  align-items: center;
+}
+
+.trip-stop-rm:hover {
+  color: var(--accent);
 }
 
 /* ---------- Drawer Sub-Toolbar & Pure Editorial List (ZERO TAG SPAM!) ---------- */
@@ -1282,6 +1477,12 @@
   background: var(--bg-subtle);
 }
 
+.text-link-btn.active-ink {
+  background: var(--ink-1);
+  color: #FFFFFF;
+  border-color: var(--ink-1);
+}
+
 /* ---------- Full-Page Overlay (Onsen Passport) ---------- */
 .passport-overlay {
   position: fixed;
@@ -1294,7 +1495,7 @@
 .passport-inner {
   max-width: 960px;
   margin: 0 auto;
-  padding: 24px 20px 64px;
+  padding: calc(24px + var(--safe-top)) 20px 64px;
 }
 
 .passport-nav-bar {
@@ -1928,6 +2129,14 @@
     width: calc(100vw - 20px);
   }
 
+  .trip-route-bar,
+  .trip-route-bar.drawer-collapsed {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 60px);
+  }
+
   .spring-legend-bar,
   .spring-legend-bar.drawer-collapsed {
     display: none;
@@ -2048,7 +2257,7 @@
   }
 
   .passport-inner {
-    padding: 16px 14px 48px;
+    padding: calc(16px + var(--safe-top)) 14px 48px;
   }
 
   .passport-info-page {

@@ -8,6 +8,7 @@ import type {
   TowelPolicy,
 } from '../types/onsen';
 import { CATEGORY_LIST, PREFECTURES, SPRING_QUALITIES } from '../data/japanMeta';
+import { isValidJapanCoord, sanitizeExternalUrl } from '../utils/url';
 import { useI18n } from '../i18n/I18nContext';
 
 interface SpotEditorModalProps {
@@ -77,12 +78,14 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
   const [website, setWebsite] = useState(initialSpot?.website ?? '');
   const [summary, setSummary] = useState(initialSpot?.summary ?? '');
   const [batherTips, setBatherTips] = useState(initialSpot?.batherTips ?? '');
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   React.useEffect(() => {
     if (pickedCoords) {
       setLat(pickedCoords.lat.toFixed(5));
       setLng(pickedCoords.lng.toFixed(5));
+      setFormError(null);
     }
   }, [pickedCoords]);
 
@@ -93,13 +96,29 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setFormError(null);
+
     const numLat = parseFloat(lat);
     const numLng = parseFloat(lng);
-    if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) return;
+    if (!isValidJapanCoord(numLat, numLng)) {
+      setFormError(t.errInvalidCoords);
+      return;
+    }
+
+    let safeWebsite: string | undefined;
+    if (website.trim()) {
+      const cleaned = sanitizeExternalUrl(website);
+      if (!cleaned) {
+        setFormError(t.errInvalidUrl);
+        return;
+      }
+      safeWebsite = cleaned;
+    }
 
     setSaving(true);
     try {
-      const parsedFee = adultFee.trim() === '' ? null : Math.max(0, parseInt(adultFee, 10));
+      const parsedFee = adultFee.trim() === '' ? null : Math.max(0, Math.min(50000, parseInt(adultFee, 10)));
       const parsedPh = ph.trim() === '' ? undefined : parseFloat(ph);
       const parsedTemp = temperature.trim() === '' ? undefined : parseFloat(temperature);
 
@@ -109,19 +128,19 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
           mode === 'edit' && initialSpot
             ? initialSpot.id
             : `com-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        nameJa: nameJa.trim() || nameZh.trim(),
-        nameZh: nameZh.trim() || nameJa.trim(),
+        nameJa: (nameJa.trim() || nameZh.trim()).slice(0, 120),
+        nameZh: (nameZh.trim() || nameJa.trim()).slice(0, 120),
         prefecture,
-        area: area.trim() || prefecture,
-        address: address.trim() || undefined,
+        area: (area.trim() || prefecture).slice(0, 80),
+        address: address.trim().slice(0, 200) || undefined,
         lat: numLat,
         lng: numLng,
         category,
         dayTripAvailable,
         adultFee: parsedFee !== null && Number.isFinite(parsedFee) ? parsedFee : null,
-        feeNote: feeNote.trim() || undefined,
+        feeNote: feeNote.trim().slice(0, 160) || undefined,
         springQuality,
-        springDetail: springDetail.trim() || undefined,
+        springDetail: springDetail.trim().slice(0, 240) || undefined,
         ph: parsedPh && Number.isFinite(parsedPh) ? parsedPh : undefined,
         temperature: parsedTemp && Number.isFinite(parsedTemp) ? parsedTemp : undefined,
         gensenKakenagashi,
@@ -130,14 +149,18 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
         soapProvided: soapProvided === 'yes' ? true : soapProvided === 'no' ? false : null,
         towelPolicy,
         tattooPolicy,
-        dayTripHours: dayTripHours.trim() || undefined,
-        closedDays: closedDays.trim() || undefined,
-        nearestStation: nearestStation.trim() || undefined,
-        website: website.trim() || undefined,
-        summary: summary.trim() || t.communityDefaultSummary,
-        batherTips: batherTips.trim() || undefined,
+        dayTripHours: dayTripHours.trim().slice(0, 160) || undefined,
+        closedDays: closedDays.trim().slice(0, 120) || undefined,
+        nearestStation: nearestStation.trim().slice(0, 160) || undefined,
+        website: safeWebsite,
+        summary: (summary.trim() || t.communityDefaultSummary).slice(0, 800),
+        batherTips: batherTips.trim().slice(0, 500) || undefined,
         source: mode === 'edit' && initialSpot ? initialSpot.source : 'community',
         supplemented: mode === 'edit' ? true : undefined,
+        // Clear any previous status alert once someone actively updates the record
+        statusAlert: mode === 'edit' ? undefined : initialSpot?.statusAlert,
+        statusReportedAt: mode === 'edit' ? undefined : initialSpot?.statusReportedAt,
+        statusReportedBy: mode === 'edit' ? undefined : initialSpot?.statusReportedBy,
       };
       await onSave(spot);
       onClose();
@@ -162,15 +185,21 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
           </button>
         </div>
 
-        {/* .modal-form fixes flex-chain scrolling so modal-body smoothly scrolls while head & foot stay pinned */}
         <form className="modal-form" onSubmit={handleSubmit}>
           <div className="modal-body">
+            {formError && (
+              <div className="form-inline-error" role="alert">
+                {formError}
+              </div>
+            )}
+
             <div className="field-row-2">
               <div className="field-group">
                 <label className="field-label">{t.namePrimaryLabel}</label>
                 <input
                   className="field-input"
                   required
+                  maxLength={120}
                   value={nameZh}
                   onChange={(e) => setNameZh(e.target.value)}
                 />
@@ -180,6 +209,7 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                 <input
                   className="field-input"
                   required
+                  maxLength={120}
                   value={nameJa}
                   onChange={(e) => setNameJa(e.target.value)}
                 />
@@ -205,6 +235,7 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                 <label className="field-label">{t.areaLabel}</label>
                 <input
                   className="field-input"
+                  maxLength={80}
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
                 />
@@ -232,6 +263,7 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                       onClick={() => {
                         setLat(userCoords.lat.toFixed(5));
                         setLng(userCoords.lng.toFixed(5));
+                        setFormError(null);
                       }}
                     >
                       <Crosshair size={12} />
@@ -278,6 +310,7 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                 <input
                   type="number"
                   min="0"
+                  max="50000"
                   step="10"
                   className="field-input tabular-nums"
                   placeholder={t.actualFeePlaceholder}
@@ -402,6 +435,7 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                 <label className="field-label">{t.hoursLabel}</label>
                 <input
                   className="field-input"
+                  maxLength={160}
                   placeholder="07:00–21:00"
                   value={dayTripHours}
                   onChange={(e) => setDayTripHours(e.target.value)}
@@ -411,8 +445,33 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                 <label className="field-label">{t.closedLabel}</label>
                 <input
                   className="field-input"
+                  maxLength={120}
                   value={closedDays}
                   onChange={(e) => setClosedDays(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* 4 independent fields (fixes previous feeNote/website & springDetail/address state collision!) */}
+            <div className="field-row-2">
+              <div className="field-group">
+                <label className="field-label">{t.feeNoteLabel}</label>
+                <input
+                  className="field-input"
+                  maxLength={160}
+                  value={feeNote}
+                  onChange={(e) => setFeeNote(e.target.value)}
+                />
+              </div>
+              <div className="field-group">
+                <label className="field-label">{t.websiteLabel}</label>
+                <input
+                  type="url"
+                  className="field-input"
+                  maxLength={300}
+                  placeholder="https://"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
                 />
               </div>
             </div>
@@ -422,19 +481,18 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                 <label className="field-label">{t.accessLabel}</label>
                 <input
                   className="field-input"
+                  maxLength={160}
                   value={nearestStation}
                   onChange={(e) => setNearestStation(e.target.value)}
                 />
               </div>
               <div className="field-group">
-                <label className="field-label">{t.feeNoteSiteLabel}</label>
+                <label className="field-label">{t.addressLabel}</label>
                 <input
                   className="field-input"
-                  value={feeNote || website}
-                  onChange={(e) => {
-                    if (e.target.value.startsWith('http')) setWebsite(e.target.value);
-                    else setFeeNote(e.target.value);
-                  }}
+                  maxLength={200}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
                 />
               </div>
             </div>
@@ -444,6 +502,7 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
               <textarea
                 className="field-textarea"
                 rows={2}
+                maxLength={800}
                 placeholder={t.summaryPlaceholder}
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
@@ -455,16 +514,18 @@ export const SpotEditorModal: React.FC<SpotEditorModalProps> = ({
                 <label className="field-label">{t.tipsLabel}</label>
                 <input
                   className="field-input"
+                  maxLength={500}
                   placeholder={t.tipsPlaceholder}
                   value={batherTips}
                   onChange={(e) => setBatherTips(e.target.value)}
                 />
               </div>
               <div className="field-group">
-                <label className="field-label">{t.springDetailAddrLabel}</label>
+                <label className="field-label">{t.springDetailLabel}</label>
                 <input
                   className="field-input"
-                  value={springDetail || address}
+                  maxLength={240}
+                  value={springDetail}
                   onChange={(e) => setSpringDetail(e.target.value)}
                 />
               </div>

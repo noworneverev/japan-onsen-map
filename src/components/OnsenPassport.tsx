@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -45,6 +45,18 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
   const [subTab, setSubTab] = useState<'stamps' | 'prefectures' | 'springs'>('stamps');
   const [pageIdx, setPageIdx] = useState(0);
   const [activeRecord, setActiveRecord] = useState<CheckInRecord | null>(null);
+
+  useEffect(() => {
+    if (!activeRecord) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setActiveRecord(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeRecord]);
 
   const stats = useMemo(() => {
     const uniqueSpots = new Set(checkIns.map((c) => c.spotId));

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { StampShape } from '../types/onsen';
+import { useI18n } from '../i18n/I18nContext';
 
 interface HankoStampProps {
   nameJa: string;
@@ -24,13 +25,15 @@ export const HankoStamp: React.FC<HankoStampProps> = ({
   seed = 1,
   size = 118,
 }) => {
+  const { t } = useI18n();
+  const uid = useId().replace(/:/g, '');
   const rotation = ((seed % 9) - 4) * 1.4; // Subtle natural -5.6° to +5.6° hand-stamp tilt
   const shortPref = prefecture.replace(/[都府県]$/, '');
   // Extract the distinctive bathhouse name cleanly when "Region BathName" has a space
   const parts = nameJa.trim().split(/\s+/);
   const displayTitle = (parts.length > 1 ? parts[parts.length - 1] : nameJa).slice(0, 6);
   const formattedDate = visitedAt.replace(/-/g, '.');
-  const filterId = `ink-grain-${seed % 997}`;
+  const filterId = `ink-grain-${uid}`;
 
   const color = '#C43A24';
 
@@ -149,7 +152,7 @@ export const HankoStamp: React.FC<HankoStampProps> = ({
         display: 'block',
         flexShrink: 0,
       }}
-      aria-label={`入湯記念印 ${nameJa}`}
+      aria-label={t.stampAriaLabel(nameJa)}
     >
       <defs>
         <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">

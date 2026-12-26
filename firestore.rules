@@ -1,23 +1,101 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 使用者個人資料：打卡紀錄、想去清單、護照設定
-    match /users/{userId}/{subcollection}/{docId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // 社群溫泉資料：所有旅人可讀，登入的使用者可新增與補充資訊
+    function isValidOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptUrl(data, field) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() <= 300 &&
+        data[field].matches('^https?://[^\\s]+$')
+      );
+    }
+
+    function isValidJapanCoords(data) {
+      return data.lat is number &&
+        data.lng is number &&
+        data.lat >= 20 && data.lat <= 47 &&
+        data.lng >= 122 && data.lng <= 154;
+    }
+
+    function isValidCommunitySpot(data) {
+      return data.keys().hasOnly([
+        'id', 'nameJa', 'nameZh', 'kana', 'prefecture', 'area', 'address',
+        'lat', 'lng', 'category', 'dayTripAvailable', 'adultFee', 'feeNote',
+        'springQuality', 'springDetail', 'ph', 'temperature',
+        'gensenKakenagashi', 'rotenburo', 'sauna', 'privateBath', 'restArea',
+        'parkingFree', 'soapProvided', 'towelPolicy', 'dryerNote', 'tattooPolicy',
+        'dayTripHours', 'closedDays', 'nearestStation', 'website', 'wikipedia',
+        'summary', 'batherTips', 'source', 'osmId', 'updatedAt', 'updatedBy',
+        'createdByUid', 'supplemented', 'statusAlert', 'statusReportedAt',
+        'statusReportedBy'
+      ]) &&
+      data.id is string && data.id.size() >= 2 && data.id.size() <= 80 &&
+      data.nameJa is string && data.nameJa.size() >= 1 && data.nameJa.size() <= 120 &&
+      data.nameZh is string && data.nameZh.size() >= 1 && data.nameZh.size() <= 120 &&
+      data.prefecture is string && data.prefecture.size() >= 2 && data.prefecture.size() <= 20 &&
+      data.area is string && data.area.size() <= 80 &&
+      isValidJapanCoords(data) &&
+      data.category in ['day_onsen', 'public_bath', 'sento', 'ryokan_day', 'ashiyu', 'noten', 'ryokan_stay'] &&
+      data.dayTripAvailable is bool &&
+      (data.adultFee == null || (data.adultFee is number && data.adultFee >= 0 && data.adultFee <= 50000)) &&
+      data.springQuality in ['simple', 'chloride', 'bicarbonate', 'sulfate', 'carbon_dioxide', 'iron', 'acidic', 'iodine', 'sulfur', 'radioactive', 'unknown'] &&
+      isValidOptString(data, 'address', 200) &&
+      isValidOptString(data, 'feeNote', 160) &&
+      isValidOptString(data, 'springDetail', 240) &&
+      isValidOptString(data, 'dayTripHours', 160) &&
+      isValidOptString(data, 'closedDays', 120) &&
+      isValidOptString(data, 'nearestStation', 160) &&
+      isValidOptString(data, 'summary', 800) &&
+      isValidOptString(data, 'batherTips', 500) &&
+      isValidOptString(data, 'updatedAt', 40) &&
+      isValidOptString(data, 'updatedBy', 60) &&
+      isValidOptString(data, 'statusReportedAt', 40) &&
+      isValidOptString(data, 'statusReportedBy', 60) &&
+      (!('statusAlert' in data) || data.statusAlert in ['price_changed', 'no_day_trip', 'closed_suspected']) &&
+      isValidOptUrl(data, 'website') &&
+      isValidOptUrl(data, 'wikipedia');
+    }
+
+    // 使用者個人資料：限定 checkins 與 bookmarks 兩個子集合
+    match /users/{userId}/checkins/{docId} {
+      allow read, delete: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.id is string &&
+        request.resource.data.spotId is string &&
+        request.resource.data.visitedAt is string &&
+        request.resource.data.visitedAt.size() == 10 &&
+        (!('memo' in request.resource.data) || (request.resource.data.memo is string && request.resource.data.memo.size() <= 1000));
+    }
+
+    match /users/{userId}/bookmarks/{docId} {
+      allow read, delete: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.keys().hasOnly(['spotId', 'savedAt']) &&
+        request.resource.data.spotId is string &&
+        request.resource.data.spotId.size() <= 80;
+    }
+
+    // 社群溫泉資料：所有旅人可讀；登入者可新增與補充，但不可竄改既有 createdByUid
     match /community_onsen/{spotId} {
       allow read: if true;
-      allow create, update: if request.auth != null;
-      allow delete: if request.auth != null && resource.data.createdByUid == request.auth.uid;
-    }
-
-    // 溫泉公開湯活心得（匿名或顯示旅人暱稱）
-    match /public_notes/{noteId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidCommunitySpot(request.resource.data) &&
+        (!('createdByUid' in request.resource.data) || request.resource.data.createdByUid == request.auth.uid);
+      allow update: if isSignedIn() &&
+        isValidCommunitySpot(request.resource.data) &&
+        (!('createdByUid' in resource.data) || request.resource.data.createdByUid == resource.data.createdByUid);
+      allow delete: if isSignedIn() &&
+        'createdByUid' in resource.data &&
+        resource.data.createdByUid == request.auth.uid;
     }
   }
 }
