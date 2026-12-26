@@ -387,4 +387,11 @@ export const ZH_HANT_MESSAGES: Messages = {
     statusAlertBanner: (lbl, dt) => `旅人近期回報：${lbl}${dt ? `（${dt}）` : ''}`,
     toastReportSaved: '感謝回報！已標記於此溫泉資訊頁',
     stampAriaLabel: (name) => `入湯記念印 ${name}`,
+    themeLabel: '介面風格',
+    themes: {
+      washi: { name: '經典和紙', desc: '沉穩地圖誌風' },
+      cream_diary: { name: '奶油手帳', desc: '可愛貼紙風' },
+      marshmallow: { name: '棉花糖粉彩', desc: '韓系軟萌風' },
+      grid_zine: { name: '方格筆記', desc: '手帳小誌風' },
+    },
 };

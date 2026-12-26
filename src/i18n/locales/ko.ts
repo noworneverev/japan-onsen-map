@@ -387,4 +387,11 @@ export const KO_MESSAGES: Messages = {
     statusAlertBanner: (lbl, dt) => `최근 여행자 제보: ${lbl}${dt ? ` (${dt})` : ''}`,
     toastReportSaved: '제보해 주셔서 감사합니다. 시설 정보에 반영되었습니다',
     stampAriaLabel: (name) => `입욕 기념 스탬프 ${name}`,
+    themeLabel: 'UI 스타일',
+    themes: {
+      washi: { name: '클래식 화지', desc: '지도 에디토리얼' },
+      cream_diary: { name: '크림 다이어리', desc: '귀여운 스티커풍' },
+      marshmallow: { name: '마시멜로 파스텔', desc: '소프트 파스텔풍' },
+      grid_zine: { name: '모눈 노트', desc: '수첩 진(Zine)풍' },
+    },
 };

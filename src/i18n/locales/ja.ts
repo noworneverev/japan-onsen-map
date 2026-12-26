@@ -342,4 +342,11 @@ export const JA_MESSAGES: Messages = {
     statusAlertBanner: (lbl, dt) => `最近の報告：${lbl}${dt ? `（${dt}）` : ''}`,
     toastReportSaved: 'ご報告ありがとうございます。施設情報に反映しました',
     stampAriaLabel: (name) => `入湯記念印 ${name}`,
+    themeLabel: 'テーマスタイル',
+    themes: {
+      washi: { name: '和紙マップ', desc: '定番ガイド誌風' },
+      cream_diary: { name: 'クリーム手帳', desc: 'かわいいシール風' },
+      marshmallow: { name: 'マシュマロ', desc: '韓国パステル風' },
+      grid_zine: { name: '方眼ノート', desc: '手帳ZINE風' },
+    },
 };

@@ -16,6 +16,7 @@ import {
   getOnsenRank,
 } from '../data/japanMeta';
 import { useI18n } from '../i18n/I18nContext';
+import { useTheme } from '../theme/ThemeContext';
 import { HankoStamp } from './HankoStamp';
 
 interface OnsenPassportProps {
@@ -42,6 +43,7 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
   onBackToMap,
 }) => {
   const { t, locale, prefName, prefShort } = useI18n();
+  const { themeMeta } = useTheme();
   const [subTab, setSubTab] = useState<'stamps' | 'prefectures' | 'springs'>('stamps');
   const [pageIdx, setPageIdx] = useState(0);
   const [activeRecord, setActiveRecord] = useState<CheckInRecord | null>(null);
@@ -125,13 +127,13 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#1E2F40';
+    ctx.fillStyle = themeMeta.passportCover;
     ctx.fillRect(0, 0, 380, 640);
-    ctx.strokeStyle = '#C9A96E';
+    ctx.strokeStyle = themeMeta.passportFoil;
     ctx.lineWidth = 2.5;
     ctx.strokeRect(24, 24, 332, 592);
 
-    ctx.fillStyle = '#C9A96E';
+    ctx.fillStyle = themeMeta.passportFoil;
     ctx.textAlign = 'center';
     ctx.font = '700 32px serif';
     ctx.fillText(t.passportCoverTitle, 190, 120);
@@ -140,26 +142,26 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
 
     ctx.beginPath();
     ctx.arc(190, 305, 82, 0, Math.PI * 2);
-    ctx.fillStyle = '#FAF8F2';
+    ctx.fillStyle = themeMeta.passportPaper;
     ctx.fill();
-    ctx.strokeStyle = '#B83B28';
+    ctx.strokeStyle = themeMeta.previewAccent;
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    ctx.fillStyle = '#B83B28';
+    ctx.fillStyle = themeMeta.previewAccent;
     ctx.font = '700 70px serif';
     ctx.fillText('♨', 190, 330);
 
-    ctx.fillStyle = '#DFC697';
+    ctx.fillStyle = themeMeta.passportFoil;
     ctx.font = '700 25px serif';
     ctx.fillText(rankMeta.title, 190, 470);
     ctx.font = '500 16px sans-serif';
     ctx.fillText(rankMeta.subtitle, 190, 502);
 
-    ctx.fillStyle = '#FAF8F2';
+    ctx.fillStyle = themeMeta.passportPaper;
     ctx.fillRect(380, 0, 700, 640);
 
-    ctx.fillStyle = '#1C1B19';
+    ctx.fillStyle = themeMeta.previewInk;
     ctx.textAlign = 'left';
     ctx.font = '700 28px serif';
     ctx.fillText(holderDisplayName, 430, 96);

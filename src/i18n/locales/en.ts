@@ -387,4 +387,11 @@ export const EN_MESSAGES: Messages = {
     statusAlertBanner: (lbl, dt) => `Recent traveler report: ${lbl}${dt ? ` (${dt})` : ''}`,
     toastReportSaved: 'Thanks! Status notice saved for this bath.',
     stampAriaLabel: (name) => `Onsen stamp for ${name}`,
+    themeLabel: 'UI Style',
+    themes: {
+      washi: { name: 'Classic Washi', desc: 'Editorial Atlas' },
+      cream_diary: { name: 'Cream Diary', desc: 'Cute Sticker Book' },
+      marshmallow: { name: 'Marshmallow', desc: 'Korean Pastel' },
+      grid_zine: { name: 'Grid Zine', desc: 'Graph Notebook' },
+    },
 };

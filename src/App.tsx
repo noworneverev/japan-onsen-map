@@ -15,6 +15,7 @@ import {
   ChevronRight,
   List,
   Map as MapIcon,
+  Palette,
   Plus,
   RefreshCw,
   Search,
@@ -76,6 +77,8 @@ import { OnsenDetail } from './components/OnsenDetail';
 import { MapHudTop } from './components/MapHudTop';
 import { QuickPreviewCard } from './components/QuickPreviewCard';
 import { TripRouteBar } from './components/TripRouteBar';
+import { ThemeSwatchList } from './components/ThemeSwatchList';
+import { useTheme } from './theme/ThemeContext';
 
 // Code-split heavy secondary views & modals for crisp initial load
 const OnsenPassport = lazy(() =>
@@ -122,6 +125,7 @@ const MAX_TRIP_STOPS = 5;
 
 export function App() {
   const { t, locale, setLocale, prefName, spotTitle } = useI18n();
+  const { theme } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('map');
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_FILTERS);
@@ -134,6 +138,7 @@ export function App() {
   const [drawerCollapsed, setDrawerCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
+  const [themePopoverOpen, setThemePopoverOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 840px)').matches : false
   );
@@ -316,6 +321,8 @@ export function App() {
           setPickingLocation(false);
         } else if (filterPopoverOpen) {
           setFilterPopoverOpen(false);
+        } else if (themePopoverOpen) {
+          setThemePopoverOpen(false);
         } else if (quickPreviewId) {
           setQuickPreviewId(null);
           setSelectedSpotId(null);
@@ -331,6 +338,7 @@ export function App() {
     accountModalOpen,
     pickingLocation,
     filterPopoverOpen,
+    themePopoverOpen,
     quickPreviewId,
   ]);
 
@@ -981,7 +989,10 @@ export function App() {
         bookmarkedSpotIds={bookmarkedSpotIds}
         onSelectSpotFromMap={handleSelectSpotFromMap}
         onViewportChange={setViewport}
-        onMapBackgroundClick={() => setFilterPopoverOpen(false)}
+        onMapBackgroundClick={() => {
+          setFilterPopoverOpen(false);
+          setThemePopoverOpen(false);
+        }}
         pickingLocation={pickingLocation}
         pickedCoords={pickedCoords}
         onPickLocation={(lat, lng) => {
@@ -1040,18 +1051,37 @@ export function App() {
             onTouchMove={handleGripTouchMove}
             onTouchEnd={handleGripTouchEnd}
           >
-            <select
-              className="drawer-mobile-lang"
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as Locale)}
-              aria-label={t.languageLabel}
-            >
-              {LOCALE_OPTIONS.map((opt) => (
-                <option key={opt.code} value={opt.code}>
-                  {opt.short}
-                </option>
-              ))}
-            </select>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <select
+                className="drawer-mobile-lang"
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}
+                aria-label={t.languageLabel}
+              >
+                {LOCALE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.short}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="drawer-mobile-lang"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  minWidth: 'auto',
+                  padding: '0 8px',
+                }}
+                onClick={() => setThemePopoverOpen((v) => !v)}
+                aria-label={t.themeLabel}
+                title={t.themeLabel}
+              >
+                <Palette size={12.5} />
+                <span>{t.themes[theme].name}</span>
+              </button>
+            </div>
             <span className="mobile-grip-bar" />
             <button
               type="button"
@@ -1204,6 +1234,7 @@ export function App() {
           filters={filters}
           activeAdvancedCount={activeAdvancedCount}
           filterPopoverOpen={filterPopoverOpen}
+          themePopoverOpen={themePopoverOpen}
           activeTab={activeTab}
           pickingLocation={pickingLocation}
           checkInsCount={checkIns.length}
@@ -1212,8 +1243,16 @@ export function App() {
           onUpdateFilters={setFilters}
           onResetFilters={() => setFilters(DEFAULT_FILTERS)}
           onToggleCategory={toggleCategory}
-          onToggleFilterPopover={() => setFilterPopoverOpen((v) => !v)}
+          onToggleFilterPopover={() => {
+            setFilterPopoverOpen((v) => !v);
+            setThemePopoverOpen(false);
+          }}
           onCloseFilterPopover={() => setFilterPopoverOpen(false)}
+          onToggleThemePopover={() => {
+            setThemePopoverOpen((v) => !v);
+            setFilterPopoverOpen(false);
+          }}
+          onCloseThemePopover={() => setThemePopoverOpen(false)}
           onOpenMobileSearch={() => {
             setSelectedSpotId(null);
             setQuickPreviewId(null);
@@ -1242,6 +1281,31 @@ export function App() {
           onStartAddSpot={handleStartAddSpot}
           onOpenAccount={() => setAccountModalOpen(true)}
         />
+      )}
+
+      {/* Mobile Theme Switcher Popover (when opened from mobile drawer grip) */}
+      {isMobileViewport && themePopoverOpen && activeTab !== 'passport' && (
+        <div
+          className="theme-popover theme-popover-mobile"
+          role="region"
+          aria-label={t.themeLabel}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <p className="pop-section-label" style={{ margin: 0 }}>
+              {t.themeLabel}
+            </p>
+            <button
+              type="button"
+              className="icon-ghost-btn"
+              style={{ padding: 2 }}
+              onClick={() => setThemePopoverOpen(false)}
+              aria-label={t.closeLabel}
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <ThemeSwatchList layout="list" onPicked={() => setThemePopoverOpen(false)} />
+        </div>
       )}
 
       {/* Bath-Hopping Multi-Stop Route Strip (only shown when user adds stops) */}

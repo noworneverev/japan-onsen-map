@@ -338,4 +338,7 @@ export interface Messages {
   statusAlertBanner: (alertLabel: string, date?: string) => string;
   toastReportSaved: string;
   stampAriaLabel: (name: string) => string;
+  // UI Style Themes
+  themeLabel: string;
+  themes: Record<'washi' | 'cream_diary' | 'marshmallow' | 'grid_zine', { name: string; desc: string }>;
 }

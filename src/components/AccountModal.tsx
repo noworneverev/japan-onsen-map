@@ -26,6 +26,7 @@ import {
 import { formatLocalDate } from '../utils/url';
 import { LOCALE_OPTIONS } from '../i18n/messages';
 import { useI18n } from '../i18n/I18nContext';
+import { ThemeSwatchList } from './ThemeSwatchList';
 
 interface AccountModalProps {
   user: UserProfile | null;
@@ -199,6 +200,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* UI Theme Switcher */}
+          <div className="field-group">
+            <label className="field-label">{t.themeLabel}</label>
+            <ThemeSwatchList layout="grid" />
           </div>
 
           {/* Firebase Status */}

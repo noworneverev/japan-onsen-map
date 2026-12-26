@@ -3,6 +3,7 @@ import {
   BookOpen,
   Bookmark,
   Clock,
+  Palette,
   Plus,
   Search,
   SlidersHorizontal,
@@ -23,6 +24,8 @@ import {
 } from '../data/japanMeta';
 import { LOCALE_OPTIONS, type Locale } from '../i18n/messages';
 import { useI18n } from '../i18n/I18nContext';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeSwatchList } from './ThemeSwatchList';
 
 interface MapHudTopProps {
   drawerCollapsed: boolean;
@@ -30,6 +33,7 @@ interface MapHudTopProps {
   filters: MapFilters;
   activeAdvancedCount: number;
   filterPopoverOpen: boolean;
+  themePopoverOpen: boolean;
   activeTab: ActiveTab;
   pickingLocation: boolean;
   checkInsCount: number;
@@ -40,6 +44,8 @@ interface MapHudTopProps {
   onToggleCategory: (cat: OnsenCategory) => void;
   onToggleFilterPopover: () => void;
   onCloseFilterPopover: () => void;
+  onToggleThemePopover: () => void;
+  onCloseThemePopover: () => void;
   onOpenMobileSearch: () => void;
   onExpandDesktopDrawer: () => void;
   onJumpToCoords: (lat: number, lng: number, zoom: number) => void;
@@ -55,6 +61,7 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
   filters,
   activeAdvancedCount,
   filterPopoverOpen,
+  themePopoverOpen,
   activeTab,
   pickingLocation,
   checkInsCount,
@@ -65,6 +72,8 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
   onToggleCategory,
   onToggleFilterPopover,
   onCloseFilterPopover,
+  onToggleThemePopover,
+  onCloseThemePopover,
   onOpenMobileSearch,
   onExpandDesktopDrawer,
   onJumpToCoords,
@@ -74,6 +83,7 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
   onOpenAccount,
 }) => {
   const { t, locale, setLocale, prefName } = useI18n();
+  const { theme } = useTheme();
 
   return (
     <div className={`map-hud-top ${drawerCollapsed ? 'drawer-collapsed' : ''}`}>
@@ -335,8 +345,31 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
         </div>
       )}
 
-      {/* Top-Right Desktop Actions + Language Selector */}
+      {/* Top-Right Desktop Actions + Theme Switcher + Language Selector */}
       <div className="hud-right-cluster">
+        <div className="theme-trigger-wrap">
+          <button
+            type="button"
+            className={`hud-pill ${themePopoverOpen || theme !== 'washi' ? 'active' : ''}`}
+            onClick={onToggleThemePopover}
+            title={t.themeLabel}
+            aria-label={t.themeLabel}
+            aria-expanded={themePopoverOpen}
+          >
+            <Palette size={13.5} />
+            <span>{t.themes[theme].name}</span>
+          </button>
+
+          {themePopoverOpen && (
+            <div className="theme-popover" role="region" aria-label={t.themeLabel}>
+              <p className="pop-section-label" style={{ margin: '2px 2px 4px' }}>
+                {t.themeLabel}
+              </p>
+              <ThemeSwatchList layout="list" onPicked={() => onCloseThemePopover()} />
+            </div>
+          )}
+        </div>
+
         <select
           className="lang-select-pill"
           value={locale}
