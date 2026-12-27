@@ -1,10 +1,31 @@
 /* ==========================================================================
-   湯帳 YUCHŌ — Handcrafted Multi-Theme Stationery & Editorial Styles
+   湯帳 YUCHŌ — Commercial-Grade Multi-Theme Stationery & Editorial Styles
    1. washi       — 經典和紙（地圖誌風，default tokens）
    2. cream_diary — 奶油手帳（可愛貼紙風）
    3. marshmallow — 棉花糖粉彩（韓系軟萌風）
    4. grid_zine   — 方格筆記（手帳小誌風）
    ========================================================================== */
+
+/* ---------- Global Accessibility: Focus Ring & Reduced Motion ---------- */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* ---------- Theme Switcher UI (Shared across themes) ---------- */
 .theme-trigger-wrap {
@@ -14,9 +35,9 @@
 
 .theme-popover {
   position: absolute;
-  top: 40px;
+  top: 42px;
   right: 0;
-  width: 248px;
+  width: 252px;
   background: var(--bg-paper);
   border: 1px solid var(--line-2);
   border-radius: var(--r-md);
@@ -28,16 +49,9 @@
   gap: 5px;
 }
 
-.theme-popover-mobile {
-  position: fixed;
-  top: calc(54px + var(--safe-top));
-  left: 12px;
-  right: auto;
-  z-index: 260;
-}
-
 .theme-option-btn {
   width: 100%;
+  min-height: 46px;
   border: 1px solid var(--line-1);
   border-radius: var(--r-sm);
   background: var(--bg-paper);
@@ -98,30 +112,54 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
 }
 
 .theme-option-name {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-1);
-  line-height: 1.25;
+  line-height: 1.3;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .theme-option-desc {
   font-size: 11px;
   color: var(--ink-3);
-  line-height: 1.25;
+  line-height: 1.3;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .theme-grid-modal {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 440px) {
+  .theme-grid-modal {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Progressive compact desktop HUD so 1024px laptops keep spacious filter strips */
+@media (max-width: 1260px) {
   .theme-trigger-wrap .hud-pill span {
     display: none;
+  }
+  .theme-trigger-wrap .hud-pill {
+    padding: 0 9px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .hud-right-cluster .hud-compact-label {
+    display: none;
+  }
+  .hud-right-cluster .hud-pill {
+    padding: 0 9px;
   }
 }
 
@@ -137,18 +175,19 @@
 
   --ink-1: #4B3526;
   --ink-2: #7A5C48;
-  --ink-3: #A38671;
+  --ink-3: #9A7D67;
   --ink-inv: #FFFDF8;
 
   --line-1: #EFE0C2;
   --line-2: #DEC599;
   --line-strong: #5B3E2B;
 
-  --accent: #DC5F4D;
-  --accent-dark: #BF4A39;
+  --accent: #D65745;
+  --accent-dark: #B84231;
   --accent-soft: #FEF0EA;
 
   --indigo-cover: #7B5038;
+  --cover-seam: #53321F;
   --gold-line: #F5DCA8;
 
   --font-serif: 'Zen Maru Gothic', 'Noto Sans TC', 'Hiragino Maru Gothic ProN', sans-serif;
@@ -198,6 +237,20 @@
   color: #FFFDF5;
 }
 
+:root[data-theme='cream_diary'] .hud-pill.active .hud-count-badge {
+  color: #FBE2A8;
+}
+
+/* Tactile physical die-cut sticker depression on press */
+:root[data-theme='cream_diary'] .hud-pill:active,
+:root[data-theme='cream_diary'] .btn-vermilion:active,
+:root[data-theme='cream_diary'] .btn-outline:active,
+:root[data-theme='cream_diary'] .clean-chip:active,
+:root[data-theme='cream_diary'] .text-link-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: 0 0.5px 0 #CBB080;
+}
+
 :root[data-theme='cream_diary'] .quick-preview-card,
 :root[data-theme='cream_diary'] .trip-route-bar,
 :root[data-theme='cream_diary'] .filter-popover,
@@ -209,7 +262,7 @@
 }
 
 :root[data-theme='cream_diary'] .btn-vermilion {
-  box-shadow: 0 2.5px 0 #B33F2E;
+  box-shadow: 0 2.5px 0 #AD3B2B;
 }
 
 :root[data-theme='cream_diary'] .btn-outline,
@@ -222,10 +275,13 @@
 :root[data-theme='cream_diary'] .clean-chip.active,
 :root[data-theme='cream_diary'] .btn-outline.active,
 :root[data-theme='cream_diary'] .text-link-btn.active-ink,
-:root[data-theme='cream_diary'] .seg-item.active {
+:root[data-theme='cream_diary'] .seg-item.active,
+:root[data-theme='cream_diary'] .layer-choice.active,
+:root[data-theme='cream_diary'] .map-tool-btn.active {
   background: #5B3E2B;
   border-color: #462E1F;
   box-shadow: 0 1.5px 0 #382317;
+  color: #FFFDF5;
 }
 
 /* Cute Die-Cut Sticker Pins & Clusters */
@@ -253,6 +309,11 @@
   box-shadow: 0 0 0 2px #FFFDF4, 0 2.5px 0 rgba(91, 62, 43, 0.32);
 }
 
+:root[data-theme='cream_diary'] .yucho-cluster:hover {
+  background: #5B3E2B;
+  color: #FFFDF4;
+}
+
 :root[data-theme='cream_diary'] .yucho-cluster.lg {
   background: #6E4D37;
   color: #FFFDF4;
@@ -261,20 +322,20 @@
 }
 
 :root[data-theme='cream_diary'] .yucho-cluster.xl {
-  background: #DC5F4D;
+  background: #D65745;
+  color: #FFFFFF;
   border-color: #FFFDF4;
-  box-shadow: 0 0 0 2px #DC5F4D, 0 3px 0 rgba(180, 62, 46, 0.35);
+  box-shadow: 0 0 0 2px #D65745, 0 3px 0 rgba(180, 62, 46, 0.35);
 }
 
 :root[data-theme='cream_diary'] .editorial-tip {
   background: #FEF6E2;
-  border-left: 3.5px solid #DC5F4D;
+  border-left: 3.5px solid #D65745;
   border-radius: 0 10px 10px 0;
 }
 
 :root[data-theme='cream_diary'] .passport-cover {
   background: linear-gradient(155deg, #8A5B40 0%, #6A422B 100%);
-  border-right-color: #53321F;
 }
 
 :root[data-theme='cream_diary'] .passport-cover-inner {
@@ -316,18 +377,19 @@
 
   --ink-1: #43364C;
   --ink-2: #726180;
-  --ink-3: #9D8EA8;
+  --ink-3: #8E7F9C;
   --ink-inv: #FFFFFF;
 
   --line-1: #F4E0EB;
   --line-2: #E8C9DC;
   --line-strong: #6A5280;
 
-  --accent: #DC6891;
-  --accent-dark: #C2507A;
+  --accent: #D45B86;
+  --accent-dark: #BA4570;
   --accent-soft: #FFF0F6;
 
   --indigo-cover: #8F74A8;
+  --cover-seam: #73598C;
   --gold-line: #FCE6F0;
 
   --font-serif: 'Zen Maru Gothic', 'Noto Sans TC', 'Hiragino Maru Gothic ProN', sans-serif;
@@ -367,9 +429,16 @@
 :root[data-theme='marshmallow'] .collapsed-search-trigger,
 :root[data-theme='marshmallow'] .lang-select-pill,
 :root[data-theme='marshmallow'] .hud-avatar-btn {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.95);
   border-color: #EED4E3;
-  box-shadow: 0 4px 14px rgba(180, 122, 160, 0.15);
+  box-shadow: 0 4px 12px rgba(180, 122, 160, 0.15);
+}
+
+:root[data-theme='marshmallow'] .hud-pill:active,
+:root[data-theme='marshmallow'] .btn-vermilion:active,
+:root[data-theme='marshmallow'] .btn-outline:active,
+:root[data-theme='marshmallow'] .clean-chip:active {
+  transform: scale(0.97);
 }
 
 :root[data-theme='marshmallow'] .hud-pill.active,
@@ -384,6 +453,10 @@
   color: #FFFFFF;
 }
 
+:root[data-theme='marshmallow'] .hud-pill.active .hud-count-badge {
+  color: #FFE0EE;
+}
+
 :root[data-theme='marshmallow'] .search-field input {
   border-radius: 999px;
   background: #FFF6FA;
@@ -391,7 +464,7 @@
 }
 
 :root[data-theme='marshmallow'] .search-field input:focus {
-  border-color: #DC6891;
+  border-color: #D45B86;
   background: #FFFFFF;
 }
 
@@ -435,6 +508,11 @@
   box-shadow: 0 4px 12px rgba(164, 110, 152, 0.22);
 }
 
+:root[data-theme='marshmallow'] .yucho-cluster:hover {
+  background: #6E5485;
+  color: #FFFFFF;
+}
+
 :root[data-theme='marshmallow'] .yucho-cluster.lg {
   background: #876AA0;
   color: #FFFFFF;
@@ -443,9 +521,10 @@
 }
 
 :root[data-theme='marshmallow'] .yucho-cluster.xl {
-  background: #DC6891;
+  background: #D45B86;
+  color: #FFFFFF;
   border-color: #FFFFFF;
-  box-shadow: 0 0 0 2px #F4B9CE, 0 5px 16px rgba(220, 104, 145, 0.34);
+  box-shadow: 0 0 0 2px #F4B9CE, 0 5px 16px rgba(212, 91, 134, 0.34);
 }
 
 :root[data-theme='marshmallow'] .editorial-tip {
@@ -460,7 +539,6 @@
 
 :root[data-theme='marshmallow'] .passport-cover {
   background: linear-gradient(155deg, #A185BA 0%, #7F6399 100%);
-  border-right-color: #6B5084;
 }
 
 :root[data-theme='marshmallow'] .passport-cover-inner {
@@ -485,7 +563,7 @@
 
 :root[data-theme='marshmallow'] .pref-tile.lv2 {
   background: #EB8DB2;
-  border-color: #DC6891;
+  border-color: #D45B86;
   color: #FFFFFF;
 }
 
@@ -503,7 +581,7 @@
 
 :root[data-theme='marshmallow'] .tab-btn.active {
   color: #6E5485;
-  border-bottom-color: #DC6891;
+  border-bottom-color: #D45B86;
 }
 
 /* ==========================================================================
@@ -518,7 +596,7 @@
 
   --ink-1: #1B2634;
   --ink-2: #485A6C;
-  --ink-3: #7A8C9E;
+  --ink-3: #6F8294;
   --ink-inv: #FFFFFF;
 
   --line-1: #D9E2EA;
@@ -530,6 +608,7 @@
   --accent-soft: #FBEFEA;
 
   --indigo-cover: #1E2E3E;
+  --cover-seam: #121E2A;
   --gold-line: #D7E3EE;
 
   --font-serif: 'Shippori Mincho', 'Noto Serif TC', Georgia, serif;
@@ -606,16 +685,34 @@
   border-left: 3px solid #1E3A5F;
 }
 
+/* Crisp High-Contrast Square Index Clusters (Fixes white-on-white specificity bug!) */
 :root[data-theme='grid_zine'] .yucho-cluster {
   border-radius: 4px;
   background: #FAFBFD;
+  color: #1B2634;
   border: 1.5px solid #1B2634;
   box-shadow: 2px 2px 0 rgba(27, 38, 52, 0.25);
 }
 
-:root[data-theme='grid_zine'] .yucho-cluster.lg,
+:root[data-theme='grid_zine'] .yucho-cluster:hover {
+  background: #1B2634;
+  color: #FAFBFD;
+}
+
+:root[data-theme='grid_zine'] .yucho-cluster.lg {
+  border-radius: 4px;
+  background: #1B2634;
+  color: #FAFBFD;
+  border-color: #FAFBFD;
+  box-shadow: 0 0 0 1.5px #1B2634, 2.5px 2.5px 0 rgba(27, 38, 52, 0.3);
+}
+
 :root[data-theme='grid_zine'] .yucho-cluster.xl {
   border-radius: 4px;
+  background: #C64331;
+  color: #FFFFFF;
+  border-color: #FAFBFD;
+  box-shadow: 0 0 0 1.5px #C64331, 2.5px 2.5px 0 rgba(161, 50, 35, 0.34);
 }
 
 :root[data-theme='grid_zine'] .passport-cover {
@@ -624,7 +721,6 @@
     linear-gradient(to right, rgba(215, 227, 238, 0.08) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(215, 227, 238, 0.08) 1px, transparent 1px);
   background-size: 16px 16px;
-  border-right: 3px solid #121E2A;
 }
 
 :root[data-theme='grid_zine'] .passport-cover-inner {
@@ -654,4 +750,18 @@
   border-radius: 4px;
   border: 1px solid #1B2634;
   box-shadow: 2.5px 2.5px 0 rgba(27, 38, 52, 0.24);
+}
+
+/* ---------- Mobile Bottom-Sheet Border Harmony across ALL themes ---------- */
+@media (max-width: 640px) {
+  :root[data-theme='cream_diary'] .modal-box,
+  :root[data-theme='marshmallow'] .modal-box,
+  :root[data-theme='grid_zine'] .modal-box {
+    border-bottom: none;
+    border-radius: var(--r-md) var(--r-md) 0 0;
+  }
+
+  :root[data-theme='grid_zine'] .side-drawer {
+    border-radius: 6px 6px 0 0;
+  }
 }

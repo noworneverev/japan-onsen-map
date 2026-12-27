@@ -126,6 +126,7 @@ export const QuickPreviewCard: React.FC<QuickPreviewCardProps> = ({
           aria-label={inTripRoute ? t.tripAddedBtn : t.tripAddBtn}
         >
           <Route size={14} />
+          <span className="qp-hop-label">{inTripRoute ? t.tripAddedBtn : t.tripAddBtn}</span>
         </button>
         <a
           href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=transit`}

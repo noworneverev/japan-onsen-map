@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   BookOpen,
   Bookmark,
@@ -84,9 +84,25 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
 }) => {
   const { t, locale, setLocale, prefName } = useI18n();
   const { theme } = useTheme();
+  const hudRef = useRef<HTMLDivElement | null>(null);
+
+  // Dismiss desktop filter/theme popovers cleanly when clicking anywhere outside the HUD
+  useEffect(() => {
+    if (!filterPopoverOpen && !themePopoverOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.('.modal-backdrop')) return;
+      if (hudRef.current && !hudRef.current.contains(target)) {
+        if (filterPopoverOpen) onCloseFilterPopover();
+        if (themePopoverOpen) onCloseThemePopover();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [filterPopoverOpen, themePopoverOpen, onCloseFilterPopover, onCloseThemePopover]);
 
   return (
-    <div className={`map-hud-top ${drawerCollapsed ? 'drawer-collapsed' : ''}`}>
+    <div ref={hudRef} className={`map-hud-top ${drawerCollapsed ? 'drawer-collapsed' : ''}`}>
       <div className="hud-left-cluster">
         <button
           type="button"
@@ -95,6 +111,16 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
         >
           <Search size={13} />
           <span>{t.searchShort}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`hud-pill mobile-theme-chip ${themePopoverOpen || theme !== 'washi' ? 'active' : ''}`}
+          onClick={onToggleThemePopover}
+          title={t.themeLabel}
+          aria-label={t.themeLabel}
+        >
+          <Palette size={13.5} />
         </button>
 
         {drawerCollapsed && (
@@ -393,9 +419,11 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
           type="button"
           className={`hud-pill ${activeTab === 'saved' ? 'active' : ''}`}
           onClick={onToggleSavedTab}
+          title={t.savedBtn}
+          aria-label={t.savedBtn}
         >
           <Bookmark size={14} />
-          <span>{t.savedBtn}</span>
+          <span className="hud-compact-label">{t.savedBtn}</span>
           {bookmarksCount > 0 && <span className="hud-count-badge">{bookmarksCount}</span>}
         </button>
 
@@ -404,9 +432,10 @@ export const MapHudTop: React.FC<MapHudTopProps> = ({
           className={`hud-pill ${pickingLocation ? 'active' : ''}`}
           onClick={onStartAddSpot}
           title={t.addSpotBtn}
+          aria-label={t.addSpotBtn}
         >
           <Plus size={14} />
-          <span>{t.addSpotBtn}</span>
+          <span className="hud-compact-label">{t.addSpotBtn}</span>
         </button>
 
         <button

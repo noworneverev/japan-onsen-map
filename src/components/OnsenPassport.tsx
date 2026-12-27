@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -47,6 +47,16 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
   const [subTab, setSubTab] = useState<'stamps' | 'prefectures' | 'springs'>('stamps');
   const [pageIdx, setPageIdx] = useState(0);
   const [activeRecord, setActiveRecord] = useState<CheckInRecord | null>(null);
+  const cartogramScrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-focus Honshu/Kanto/Hokkaido instead of blank top-left ocean when opening cartogram on narrow screens
+  useEffect(() => {
+    if (subTab !== 'prefectures') return;
+    const el = cartogramScrollRef.current;
+    if (el && el.scrollWidth > el.clientWidth) {
+      el.scrollLeft = Math.round((el.scrollWidth - el.clientWidth) * 0.72);
+    }
+  }, [subTab]);
 
   useEffect(() => {
     if (!activeRecord) return;
@@ -252,13 +262,13 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
               </div>
 
               <svg width="74" height="74" viewBox="0 0 128 128" aria-hidden="true">
-                <circle cx="64" cy="64" r="56" fill="#FAF8F2" />
-                <circle cx="64" cy="64" r="49" fill="none" stroke="#B83B28" strokeWidth="3" />
-                <path d="M46 58c0-7 4.5-10 4.5-16s-4.5-9-4.5-16" fill="none" stroke="#B83B28" strokeWidth="5" strokeLinecap="round" />
-                <path d="M64 55c0-7 4.5-10 4.5-17s-4.5-10-4.5-17" fill="none" stroke="#B83B28" strokeWidth="5" strokeLinecap="round" />
-                <path d="M82 58c0-7 4.5-10 4.5-16s-4.5-9-4.5-16" fill="none" stroke="#B83B28" strokeWidth="5" strokeLinecap="round" />
-                <path d="M34 75c0 10 13 17 30 17s30-7 30-17c0-5-5-10-14-12.5" fill="none" stroke="#B83B28" strokeWidth="5" strokeLinecap="round" />
-                <path d="M48 62.5C39 65 34 70 34 75" fill="none" stroke="#B83B28" strokeWidth="5" strokeLinecap="round" />
+                <circle cx="64" cy="64" r="56" fill="var(--bg-passport)" />
+                <circle cx="64" cy="64" r="49" fill="none" stroke="var(--accent)" strokeWidth="3" />
+                <path d="M46 58c0-7 4.5-10 4.5-16s-4.5-9-4.5-16" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" />
+                <path d="M64 55c0-7 4.5-10 4.5-17s-4.5-10-4.5-17" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" />
+                <path d="M82 58c0-7 4.5-10 4.5-16s-4.5-9-4.5-16" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" />
+                <path d="M34 75c0 10 13 17 30 17s30-7 30-17c0-5-5-10-14-12.5" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" />
+                <path d="M48 62.5C39 65 34 70 34 75" fill="none" stroke="var(--accent)" strokeWidth="5" strokeLinecap="round" />
               </svg>
 
               <div>
@@ -270,7 +280,7 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
 
           <div className="passport-info-page">
             <div className="holder-row">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '1 1 200px' }}>
                 <div className="holder-avatar">
                   {user?.photoURL ? (
                     <img src={user.photoURL} alt={user.displayName} />
@@ -278,18 +288,27 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
                     <span>{(user?.displayName || '湯').slice(0, 1)}</span>
                   )}
                 </div>
-                <div>
-                  <h1 className="font-serif" style={{ fontSize: 18, margin: 0 }}>
+                <div style={{ minWidth: 0 }}>
+                  <h1 className="font-serif" style={{ fontSize: 17.5, margin: 0, lineHeight: 1.3 }}>
                     {holderDisplayName}
                   </h1>
-                  <div className="tabular-nums" style={{ fontSize: 11.5, color: 'var(--ink-3)' }}>
-                    {t.passportNoPrefix} {user?.passportNumber || 'JP-LOCAL-001'} · {t.issuedPrefix}{' '}
-                    {user?.issuedAt || new Date().toISOString().slice(0, 10)}
+                  <div className="holder-meta-line tabular-nums">
+                    <span>
+                      {t.passportNoPrefix} {user?.passportNumber || 'JP-LOCAL-001'}
+                    </span>
+                    <span>
+                      {t.issuedPrefix} {user?.issuedAt || new Date().toISOString().slice(0, 10)}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <button type="button" className="text-link-btn" onClick={onOpenAccount}>
+              <button
+                type="button"
+                className="text-link-btn"
+                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                onClick={onOpenAccount}
+              >
                 {user && !user.isDemo ? t.googleSynced : t.accountSyncBtn}
               </button>
             </div>
@@ -494,7 +513,7 @@ export const OnsenPassport: React.FC<OnsenPassportProps> = ({
               </div>
             </div>
 
-            <div className="cartogram-scroll">
+            <div ref={cartogramScrollRef} className="cartogram-scroll">
               <div className="cartogram-grid">
                 {PREFECTURES.map((pref) => {
                   const count = stats.prefCounts.get(pref.nameJa) ?? 0;

@@ -1051,47 +1051,44 @@ export function App() {
             onTouchMove={handleGripTouchMove}
             onTouchEnd={handleGripTouchEnd}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <select
-                className="drawer-mobile-lang"
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as Locale)}
-                aria-label={t.languageLabel}
-              >
-                {LOCALE_OPTIONS.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.short}
-                  </option>
-                ))}
-              </select>
+            <div className="mobile-grip-pill-row">
+              <span className="mobile-grip-bar" />
+            </div>
+            <div className="mobile-grip-controls">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <select
+                  className="drawer-mobile-lang"
+                  value={locale}
+                  onChange={(e) => setLocale(e.target.value as Locale)}
+                  aria-label={t.languageLabel}
+                >
+                  {LOCALE_OPTIONS.map((opt) => (
+                    <option key={opt.code} value={opt.code}>
+                      {opt.short}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="drawer-mobile-theme-btn"
+                  onClick={() => setThemePopoverOpen(true)}
+                  aria-label={t.themeLabel}
+                  title={t.themeLabel}
+                >
+                  <Palette size={13} />
+                  <span>{t.themes[theme].name}</span>
+                </button>
+              </div>
               <button
                 type="button"
-                className="drawer-mobile-lang"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  minWidth: 'auto',
-                  padding: '0 8px',
-                }}
-                onClick={() => setThemePopoverOpen((v) => !v)}
-                aria-label={t.themeLabel}
-                title={t.themeLabel}
+                className="icon-ghost-btn"
+                style={{ fontSize: 12, gap: 2, padding: '3px 6px', flexShrink: 0 }}
+                onClick={() => setMobileDrawerOpen(false)}
               >
-                <Palette size={12.5} />
-                <span>{t.themes[theme].name}</span>
+                <span>{t.collapseShort}</span>
+                <X size={14} />
               </button>
             </div>
-            <span className="mobile-grip-bar" />
-            <button
-              type="button"
-              className="icon-ghost-btn"
-              style={{ fontSize: 12, gap: 2, padding: '2px 6px' }}
-              onClick={() => setMobileDrawerOpen(false)}
-            >
-              <span>{t.collapseShort}</span>
-              <X size={14} />
-            </button>
           </div>
 
           {datasetFallback && (
@@ -1283,28 +1280,35 @@ export function App() {
         />
       )}
 
-      {/* Mobile Theme Switcher Popover (when opened from mobile drawer grip) */}
+      {/* Native Mobile Bottom-Sheet Theme Picker (click-outside backdrop, zero overlap!) */}
       {isMobileViewport && themePopoverOpen && activeTab !== 'passport' && (
         <div
-          className="theme-popover theme-popover-mobile"
-          role="region"
-          aria-label={t.themeLabel}
+          className="modal-backdrop"
+          style={{ zIndex: 320 }}
+          onClick={() => setThemePopoverOpen(false)}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-            <p className="pop-section-label" style={{ margin: 0 }}>
-              {t.themeLabel}
-            </p>
-            <button
-              type="button"
-              className="icon-ghost-btn"
-              style={{ padding: 2 }}
-              onClick={() => setThemePopoverOpen(false)}
-              aria-label={t.closeLabel}
-            >
-              <X size={14} />
-            </button>
+          <div
+            className="modal-box"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.themeLabel}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-head">
+              <h2>{t.themeLabel}</h2>
+              <button
+                type="button"
+                className="icon-ghost-btn"
+                onClick={() => setThemePopoverOpen(false)}
+                aria-label={t.closeLabel}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ paddingBottom: 'calc(16px + var(--safe-bottom))' }}>
+              <ThemeSwatchList layout="list" onPicked={() => setThemePopoverOpen(false)} />
+            </div>
           </div>
-          <ThemeSwatchList layout="list" onPicked={() => setThemePopoverOpen(false)} />
         </div>
       )}
 

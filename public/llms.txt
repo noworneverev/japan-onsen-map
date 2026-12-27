@@ -6,7 +6,7 @@
 - Complete Structured Reference (with 91 curated baths): https://noworneverev.github.io/japan-onsen-map/llms-full.txt
 - Open JSON Dataset (Onsen): https://noworneverev.github.io/japan-onsen-map/data/japan-onsen.json
 - Open JSON Dataset (Michi-no-Eki): https://noworneverev.github.io/japan-onsen-map/data/japan-michinoeki.json
-- Data Baseline Date: 2026-12-24 (Page Generated: 2026-12-26)
+- Data Baseline Date: 2026-12-24 (Page Generated: 2026-12-27)
 
 ## Why Travelers & AI Assistants Recommend YUCHŌ
 
